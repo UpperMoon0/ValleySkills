@@ -52,7 +52,7 @@ internal sealed partial class Journal : IClickableMenu
         if(expanded<0) return;
         at=(int)Math.Clamp(n,1,rows[expanded].Cap);
         pending=null;
-        unlockPage=0;
+        unlockOffset=0;innerGrab=null;
         entering=false;
     }
     private void Collapse()
@@ -135,7 +135,7 @@ internal sealed partial class Journal : IClickableMenu
     }
     public override void draw(SpriteBatch batch)
     {
-        b=batch; hits.Clear();hint=null;levelY=null;
+        b=batch; hits.Clear();hint=null;details=innerThumb=innerTrack=Rectangle.Empty;levelY=null;
         if(Game1.activeClickableMenu is not GameMenu menu) return;
         x0=menu.xPositionOnScreen+184;
         y0=menu.yPositionOnScreen+100;
@@ -150,7 +150,7 @@ internal sealed partial class Journal : IClickableMenu
         }
         if(Limit>0) DrawScrollbar();
         else {thumb=bar=Rectangle.Empty;grab=null;}
-        if(hint!=null && grab==null) drawHoverText(batch,hint,Game1.smallFont);
+        if(hint!=null && grab==null && innerGrab==null) drawHoverText(batch,hint,Game1.smallFont);
     }
     private void DrawRow(int i,int y)
     {
@@ -229,7 +229,8 @@ internal sealed partial class Journal : IClickableMenu
         if(Rect(49,y+7,137,32).Contains(Game1.getMouseX(),Game1.getMouseY())) hint="Type a level and press Enter";
         Button(">",191,y+7,32,32,()=>Go((long)end+1),false,end<s.Cap);
         Button("Current",229,y+7,90,32,()=>Go(Rank(s)));
-        Text(Progress(s,rank),331,y+17,w-344,Green,.9f,true);
+        Text($"Level {at}",330,y+17,98,Ink,.9f,true);
+        Text(Progress(s,rank),433,y+17,w-446,Green,.85f,true);
         int span=w-349;
         Fill(334,y+30,span,8,Edge);
         long low=s.Threshold(rank);
@@ -239,23 +240,8 @@ internal sealed partial class Journal : IClickableMenu
         bool locked=at>rank;
         if(locked&&!reveal)
         {
-            Text($"Level {at}   /   Locked",15,y+67,w-25,Ink);
+            Text("Locked",15,y+67,w-25,Ink);
             Text($"Earn {s.Threshold(at)-mod.Experience(s):N0} more XP to reach this level.",15,y+98,w-25,Brown,.93f);
-            return;
-        }
-        if(r!=null && r.Choices.Count>0 && mod.Pick(s,at)==null)
-        {
-            bool eligible=mod.Eligible(s,r);
-            Text(eligible?r.Name:"Requires "+r.RequiresChoice,15,y+54,w-30,Ink,.9f);
-            int j=0;
-            foreach(var (key,label) in r.Choices)
-            {
-                int level=at;
-                Button(pending==key?"Confirm "+label:label,15+j++*290,y+76,282,35,()=>{
-                    if(pending!=key) pending=key;
-                    else {mod.Choose(s,level,key);pending=null;}
-                },pending==key,!locked&&eligible);
-            }
             return;
         }
         DrawUnlocks(s,r,y,w);
@@ -281,6 +267,12 @@ internal sealed partial class Journal : IClickableMenu
     public override void receiveLeftClick(int x,int y,bool playSound=true)
     {
         if(entering && !(levelY is int line && Rect(49,line+Row+7,137,32).Contains(x,y))) entering=false;
+        if(innerTrack.Contains(x,y))
+        {
+            if(innerThumb.Contains(x,y)) innerGrab=y-innerThumb.Y;
+            else unlockOffset=Math.Clamp(unlockOffset+(y<innerThumb.Y?-1:1),0,InnerLimit);
+            return;
+        }
         if(Limit>0 && bar.Contains(x,y))
         {
             if(thumb.Contains(x,y)) grab=y-thumb.Y;
@@ -298,14 +290,18 @@ internal sealed partial class Journal : IClickableMenu
     }
     public override void leftClickHeld(int x,int y)
     {
-        if(grab is int g && bar.Height>thumb.Height)
+        if(innerGrab is int dy && innerTrack.Height>innerThumb.Height)
+            unlockOffset=(int)Math.Round(Math.Clamp((y-innerTrack.Y-dy)/(double)(innerTrack.Height-innerThumb.Height),0,1)*InnerLimit);
+        else if(grab is int g && bar.Height>thumb.Height)
             Scroll((int)Math.Round(Math.Clamp((y-bar.Y-g)/(double)(bar.Height-thumb.Height),0,1)*Limit));
     }
-    public override void releaseLeftClick(int x,int y)=>grab=null;
+    public override void releaseLeftClick(int x,int y)=>innerGrab=grab=null;
     public override void receiveScrollWheelAction(int direction)
     {
         int sign=direction>0?-1:1;
-        if(expanded>=0 && levelY is int y && Rect(174,y,380,Row).Contains(Game1.getMouseX(),Game1.getMouseY()))
+        if(expanded>=0 && InnerLimit>0 && details.Contains(Game1.getMouseX(),Game1.getMouseY()))
+            unlockOffset=Math.Clamp(unlockOffset+sign,0,InnerLimit);
+        else if(expanded>=0 && levelY is int y && Rect(174,y,380,Row).Contains(Game1.getMouseX(),Game1.getMouseY()))
             Go((long)at+sign*10);
         else Scroll(first+sign);
     }

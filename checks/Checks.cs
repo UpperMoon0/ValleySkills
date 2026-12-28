@@ -37,6 +37,7 @@ public sealed class Checks : Mod
                 opened=true;
                 var f=Game1.player;
                 f.experiencePoints[3]=17640; f.miningLevel.Value=10;
+                f.professions.Add(18); f.professions.Add(21);
                 f.experiencePoints[1]=32640; f.fishingLevel.Value=10;
                 f.modData["NsTut.ValleySkills/Valley.Geology"]="4640";
                 f.modData["NsTut.ValleySkills/Valley.Navigation"]="33640";
@@ -90,8 +91,8 @@ public sealed class Checks : Mod
                         Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
                     case 1: Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
                     case 2: Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
-                    case 3: Require(Field<int>("at")==15);Click(90,238);break;
-                    case 4: Click(90,238);break;
+                    case 3: Require(Field<int>("at")==15);Click(200,210);break;
+                    case 4: Click(200,210);break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
                     case 6:
                         var thumb=Field<Rectangle>("thumb");
@@ -146,14 +147,33 @@ public sealed class Checks : Mod
                         break;
                     case 22:
                         Require(Field<System.Collections.IList>("entries").Count==5);
-                        Click(86,187);
+                        var inner=Field<Rectangle>("innerThumb");
+                        Require(!inner.IsEmpty);
+                        page.receiveLeftClick(inner.Center.X,inner.Center.Y);
+                        page.leftClickHeld(inner.Center.X,inner.Bottom+100);
+                        page.releaseLeftClick(inner.Center.X,inner.Bottom+100);
                         break;
                     case 23:
-                        Require(Field<int>("unlockPage")==1);
-                        Click(24,187);
+                        Require(Field<int>("unlockOffset")==1);
+                        Click(594,132);
                         break;
                     case 24:
-                        Require(Field<int>("unlockPage")==0);
+                        Require(Field<int>("unlockOffset")==0);
+                        Click(90,32);break;
+                    case 25: Click(90,92);break;
+                    case 26: Click(24,165);break;
+                    case 27:
+                        Require(Field<int>("at")==1);
+                        Click(330,92);break;
+                    case 28:
+                        Require(Field<int>("at")==5 && Field<Rectangle>("innerThumb").IsEmpty);
+                        Require(Field<System.Collections.IList>("entries").Count==3);
+                        Click(520,92);break;
+                    case 29:
+                        Require(Field<int>("at")==10);
+                        var choices=Field<System.Collections.IList>("entries").Cast<object>().Take(2).ToArray();
+                        Require(choices.Length==2 && choices[0].ToString()!.Contains("Blacksmith") &&
+                            choices[1].ToString()!.Contains("Prospector") && choices[1].ToString()!.Contains("Chosen = True"));
                         File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
                 }
             }

@@ -38,49 +38,64 @@ internal sealed partial class Journal
         }
     }
 
-    private sealed record Entry(string Label,string Detail,Texture2D Sheet,Rectangle Source);
+    private sealed record Entry(string Label,string Detail,Texture2D Sheet,Rectangle Source,string Group,bool Chosen=false,string? Option=null);
     private readonly List<Entry> entries=new();
-    private (Skill Skill,int Level,int Profession,string? Pick,bool Eligible)? last;
-    private int unlockPage;
+    private (Skill Skill,int Level,int Profession,int Parent,string? Pick,bool Eligible)? last;
+    private readonly List<Entry[]> groups=new();
+    private int unlockOffset;
+    private int? innerGrab;
+    private Rectangle details,innerTrack,innerThumb;
+    private int InnerLimit=>Math.Max(0,groups.Count-2);
 
-    private void AddItem(string id,string label,string detail)
+    private void AddItem(string id,string label,string detail,string group="Mechanics",bool chosen=false,string? option=null)
     {
         var data=ItemRegistry.GetDataOrErrorItem(id);
-        entries.Add(new(label,detail,data.GetTexture(),data.GetSourceRect()));
+        entries.Add(new(label,detail,data.GetTexture(),data.GetSourceRect(),group,chosen,option));
     }
     private void AddRecipe(string name,bool cooking)
     {
         var recipe=new CraftingRecipe(name,cooking);
         var data=recipe.GetItemData(true);
         if(data==null) return;
-        string kind=cooking?"Cooking recipe":"Crafting recipe";
-        entries.Add(new(kind+"  ·  "+recipe.DisplayName,recipe.description,
-            data.GetTexture(),data.GetSourceRect()));
+        entries.Add(new(recipe.DisplayName,recipe.description,data.GetTexture(),data.GetSourceRect(),
+            cooking?"Cooking":"Crafting"));
     }
     private void LoadEntries(Skill s,Reward? reward)
     {
         int prof=s.Index>=0 && at is 5 or 10?Game1.player.getProfessionForSkill(s.Index,at):-1;
         string? pick=mod.Pick(s,at);
         bool eligible=reward==null || mod.Eligible(s,reward);
-        var key=(s,at,prof,pick,eligible);
+        int parent=s.Index>=0 && at==10?Game1.player.getProfessionForSkill(s.Index,5):-1;
+        var key=(s,at,prof,parent,pick,eligible);
         if(last==key) return;
         entries.Clear();
-        unlockPage=0;
+        unlockOffset=0;
+        groups.Clear();
         if(s.Index>=0 && at<=10)
         {
             // The LevelUpMenu constructor changes multiplayer end-of-night state.
             void Bonus(string suffix,string icon)
             {
                 string text=Game1.content.LoadString(@"Strings\UI:LevelUp_ExtraInfo_"+suffix);
-                AddItem(icon,text,text);
+                AddItem(icon,text,text,suffix=="Foraging2"?"Mechanics":"Stats");
             }
             if(at is 5 or 10)
             {
-                if(prof>=0)
-                    entries.Add(new(LevelUpMenu.getProfessionTitleFromNumber(prof),
-                        string.Join("\n",LevelUpMenu.getProfessionDescription(prof)),Game1.mouseCursors,
-                        new Rectangle(prof%6*16,624+prof/6*16,16,16)));
-                else AddItem(s.Data.Icon,"Profession choice","Choose a profession when you sleep.");
+                // Each vanilla skill has two roots followed by two specializations per root.
+                int root=s.Index*6;
+                for(int branch=0;branch<(at==5?1:2);branch++)
+                {
+                    if(at==10 && parent>=0 && parent!=root+branch) continue;
+                    int firstId=at==5?root:root+2+branch*2;
+                    string group=at==10 && parent<0?LevelUpMenu.getProfessionTitleFromNumber(root+branch)+" path":"Profession";
+                    for(int id=firstId;id<firstId+2;id++)
+                    {
+                        string detail=string.Join("\n",LevelUpMenu.getProfessionDescription(id).Skip(1));
+                        if(prof<0) detail+="\n"+(at==10 && parent<0?"Choose a level 5 path first.":"Choose when you sleep.");
+                        entries.Add(new(LevelUpMenu.getProfessionTitleFromNumber(id),detail,Game1.mouseCursors,
+                            new Rectangle(id%6*16,624+id/6*16,16,16),group,id==prof));
+                    }
+                }
             }
             if(s.Index!=4 || at is not (5 or 10))
                 switch(s.Index)
@@ -91,7 +106,7 @@ internal sealed partial class Journal
                         if(at is 2 or 6)
                         {
                             string rod=at==2?"(T)FiberglassRod":"(T)IridiumRod";
-                            AddItem(rod,ItemRegistry.GetDataOrErrorItem(rod).DisplayName,"Available from Willy's shop.");
+                            AddItem(rod,ItemRegistry.GetDataOrErrorItem(rod).DisplayName,"Available from Willy's shop.","Shop");
                         }
                         break;
                     case 2:
@@ -110,11 +125,15 @@ internal sealed partial class Journal
         }
         if(reward!=null && eligible)
         {
+            foreach(var (id,name) in reward.Choices)
+                AddItem(reward.Icon??s.Data.Icon,name,reward.Description,"Profession",id==pick,pick==null?id:null);
             if(reward.Recipe is string recipe && CraftingRecipe.craftingRecipes.ContainsKey(recipe)) AddRecipe(recipe,false);
-            else AddItem(string.IsNullOrWhiteSpace(reward.Icon)?s.Data.Icon:reward.Icon,
+            else if(reward.Choices.Count==0) AddItem(string.IsNullOrWhiteSpace(reward.Icon)?s.Data.Icon:reward.Icon,
                 RewardName(s,at,reward),reward.Description);
             foreach(var extra in reward.Extras) AddItem(extra.Icon,extra.Name,extra.Description);
         }
+        foreach(var group in entries.GroupBy(e=>e.Group).OrderBy(g=>g.Key=="Profession"?0:g.Key=="Stats"?1:2))
+            groups.AddRange(group.Chunk(2));
         last=key;
     }
 
@@ -122,39 +141,59 @@ internal sealed partial class Journal
     {
         LoadEntries(s,reward);
         Fill(14,y+44,w-29,2,Edge*.55f);
-        Fill(108,y+51,2,66,Edge*.55f);
-        int pages=(entries.Count+3)/4;
-        Text("Level",12,y+61,91,Brown,.87f,true);
-        Text(at.ToString(),12,y+(pages>1?82:93),91,Ink,1,true,true);
-        if(pages>1)
-        {
-            Button("<",13,y+98,25,24,()=>unlockPage--,false,unlockPage>0);
-            Text($"{unlockPage+1}/{pages}",39,y+110,36,Ink,.78f,true);
-            Button(">",76,y+98,25,24,()=>unlockPage++,false,unlockPage+1<pages);
-        }
         if(entries.Count==0)
         {
-            Text(reward==null?"No new unlocks":"Requires a different profession",125,y+84,w-146,Brown);
+            Text(reward==null?"No new unlocks":"Requires "+reward.RequiresChoice,16,y+84,w-32,Brown);
             return;
         }
-        int count=Math.Min(4,entries.Count-unlockPage*4);
-        int columns=count>2?2:1, width=(w-130)/columns;
-        for(int i=0;i<count;i++)
+        details=Rect(8,y+46,w-10,78);
+        int right=w-(InnerLimit>0?32:10);
+        if(InnerLimit>0)
         {
-            var entry=entries[unlockPage*4+i];
-            int x=120+i%columns*width,cy=y+(count==1?84:66+37*(i/columns));
-            int size=count==1?52:36;
-            var src=entry.Source;
-            float zoom=(float)size/Math.Max(src.Width,src.Height);
-            int iw=(int)(src.Width*zoom),ih=(int)(src.Height*zoom);
-            b.Draw(entry.Sheet,Rect(x+(size-iw)/2,cy-ih/2,iw,ih),src,Color.White);
-            bool caption=count==1 && entry.Detail.Length>0 && entry.Detail!=entry.Label;
-            string label=columns==2 && entry.Label.Contains("  ·  ")?entry.Label.Split("  ·  ",2)[1]:entry.Label;
-            Text(label,x+size+6,cy-(caption?14:0),width-size-12,Ink);
-            if(caption) Text(entry.Detail.Split('\n')[0],x+size+6,cy+14,width-size-12,Brown,.92f);
-            if(Over(x,cy-size/2,width,size))
-                hint=Game1.parseText(entry.Detail==entry.Label || entry.Detail.Length==0?entry.Label:
-                    entry.Label+"\n"+entry.Detail,Game1.smallFont,380);
+            innerTrack=Rect(w-26,y+49,19,72);
+            int h=Math.Max(16,144/groups.Count);
+            int top=y+49+(72-h)*unlockOffset/InnerLimit;
+            innerThumb=Rect(w-26,top,19,h);
+            Box(w-22,y+49,11,72,Edge,Brown);
+            Box(w-26,top,19,h,innerGrab.HasValue?White:Gold,Brown);
+            Fill(w-22,top+h/2,11,2,Brown);
+        }
+        bool canChoose=at<=Rank(s);
+        int level=at;
+        for(int row=0;row<2 && row+unlockOffset<groups.Count;row++)
+        {
+            var items=groups[unlockOffset+row];
+            int cy=y+65+row*39;
+            if(row>0) Fill(14,cy-20,right-18,2,Edge*.3f);
+            Text(items[0].Group,15,cy,104,Brown,.9f);
+            int width=(right-125)/items.Length;
+            for(int j=0;j<items.Length;j++)
+            {
+                var e=items[j];
+                int x=125+j*width;
+                bool confirm=e.Option!=null && pending==e.Option;
+                bool active=e.Chosen || confirm;
+                bool hot=Over(x,cy-18,width-4,36);
+                if(e.Option is string key && canChoose)
+                    Hit(x,cy-18,width-4,36,()=>{
+                        if(pending!=key) pending=key;
+                        else {mod.Choose(s,level,key);pending=null;}
+                    });
+                if(active || e.Option!=null)
+                    Box(x,cy-18,width-4,36,active?Green:hot?White:Gold,active?Ink:Edge);
+                var src=e.Source;
+                float zoom=32f/Math.Max(src.Width,src.Height);
+                int iw=(int)(src.Width*zoom),ih=(int)(src.Height*zoom);
+                b.Draw(e.Sheet,Rect(x+20-iw/2,cy-ih/2,iw,ih),src,Color.White);
+                string label=confirm?"Confirm "+e.Label:e.Chosen?e.Label+" (chosen)":e.Label;
+                Text(label,x+40,cy,width-50,active?White:Ink);
+                if(hot)
+                {
+                    string tip=e.Detail==e.Label || e.Detail.Length==0?label:label+"\n"+e.Detail;
+                    if(e.Option!=null && canChoose) tip+="\nClick twice to choose.";
+                    hint=Game1.parseText(tip,Game1.smallFont,380);
+                }
+            }
         }
     }
 }

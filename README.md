@@ -10,7 +10,7 @@ Scroll over the expanded segments to move by ten levels, or click the range and 
 
 Each group of ten levels shares a color across skills. Ruby, gold, emerald, blue, violet and orange repeat every 60 levels. Each earned level fills one slot, replacing its previous color. At rank 12 the first two slots are gold and the remaining eight stay ruby. A white sparkle marks an earned profession milestone.
 
-Select a level for its bonuses, crafting and cooking recipes, and profession. Hover an entry for more information. Use the arrows below the level number when there are more than four entries. Vanilla entries use the game's loaded recipe requirements and translated level-up bonuses.
+Select a level for its bonuses, crafting and cooking recipes, and profession. Hover an entry for more information. Each row groups related entries. Use the mouse wheel inside the details or drag the small scrollbar to see more rows. Profession rows highlight the chosen option. Vanilla choices are made overnight. Level 10 shows the options for the selected level 5 path, or both paths while that choice is pending. Vanilla entries use the game's loaded recipe requirements and translated level-up bonuses.
 
 ## Building and installing
 
