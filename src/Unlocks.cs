@@ -11,7 +11,7 @@ internal sealed partial class Journal
         new(224,18,68),new(255,173,13),new(42,184,104),
         new(44,153,235),new(174,92,227),new(255,102,31)
     };
-    private static Color Band(int level)=>Bands[((level-1)/5)%Bands.Length];
+    private static Color Band(int level)=>Bands[((level-1)/10)%Bands.Length];
 
     private void DrawSegment(int x,int y,int width,int n,int rank,bool milestone)
     {
@@ -21,18 +21,17 @@ internal sealed partial class Journal
         var src=new Rectangle(width>34?145:129,338,width>34?14:8,9);
         b.Draw(Game1.mouseCursors,new Rectangle(dest.X-3,dest.Y+4,w,36),src,Color.Black*.3f);
         b.Draw(Game1.mouseCursors,dest,src,Color.White);
-        if(n>rank)
-        {
-            if(n>10 && n-10<=rank) Fill(left+5,top+22,w-10,7,Band(n-10));
-            return;
-        }
-        Color c=Band(n),rim=Color.Lerp(c,Ink,.51f);
+        // Each slot retains its last earned color until the next layer replaces it.
+        int slot=(n-1)%10+1;
+        if(rank<slot) return;
+        int filled=Math.Min(n,rank-(rank-slot)%10);
+        Color c=Band(filled),rim=Color.Lerp(c,Ink,.51f);
         Fill(left+4,top,w-8,36,rim);
         Fill(left,top+4,w,28,rim);
         Fill(left+4,top+4,w-8,28,c);
         Fill(left+4,top+4,w-8,4,Color.Lerp(c,Color.White,.49f));
         Fill(left+4,top+28,w-8,4,Color.Lerp(c,Ink,.25f));
-        if(milestone)
+        if(milestone && n<=rank)
         {
             Fill(left+w/2-3,top+10,6,16,White);
             Fill(left+w/2-8,top+15,16,6,White);

@@ -44,6 +44,11 @@ public sealed class Checks : Mod
                 Game1.activeClickableMenu=new GameMenu(GameMenu.skillsTab);
             }
         };
+        // Keep hover tooltips out of the sampled UI without moving the desktop cursor.
+        bool manual=File.Exists(Path.Combine(helper.DirectoryPath,"manual"));
+        helper.Events.Display.RenderingActiveMenu += (_,_)=>{
+            if(opened && !manual) Game1.oldMouseState=default;
+        };
         helper.Events.Display.Rendered += (_,e)=>{
             if(!opened || Game1.activeClickableMenu is not GameMenu gm || gm.GetCurrentPage() is not { } page ||
                 page.GetType().Name!="Journal" || ++frames%25!=0 || File.Exists(Path.Combine(helper.DirectoryPath,"manual"))) return;
@@ -71,7 +76,18 @@ public sealed class Checks : Mod
                 void Require(bool ok){if(!ok)throw new Exception("step "+step);}
                 switch(step++)
                 {
-                    case 0: Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
+                    case 0:
+                        // Sample the interior above the old stripe for all ten slots.
+                        int x=Field<int>("x0")+174;
+                        for(int j=0;j<10;j++)
+                        {
+                            Color Pixel(int row)=>buffer[(Field<int>("y0")+10+68*row+27)*w+x+10];
+                            var gold=new Color(255,173,13);
+                            Require(Pixel(1)==(j<2?gold:new Color(224,18,68)));
+                            Require(Pixel(3)==(j<7?new Color(42,184,104):gold));
+                            x+=j%5==4?52:34;
+                        }
+                        Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
                     case 1: Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
                     case 2: Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
                     case 3: Require(Field<int>("at")==15);Click(90,238);break;

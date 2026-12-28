@@ -172,13 +172,20 @@ internal sealed partial class Journal : IClickableMenu
         }
         else Icon(s,126,y+13,42);
         int xx=174;
-        for(int j=0;j<10 && (long)start+j<=s.Cap;j++)
+        for(int j=0;j<10;j++)
         {
+            int cell=(j%5==4)?52:34;
+            if((long)start+j>s.Cap)
+            {
+                // Partial final layer. Keep the prior slots without creating invalid level buttons.
+                if(start>10) DrawSegment(xx,y,cell,start-10+j,rank,false);
+                xx+=cell;
+                continue;
+            }
             int n=start+j;
             bool earned=n<=rank;
             var reward=s.Data.Rewards.GetValueOrDefault(n);
             bool milestone=(s.Index>=0 && n is 5 or 10) || reward?.Choices.Count>0;
-            int cell=(j%5==4)?52:34;
             bool active=open && at==n;
             bool hover=Hit(xx,y+7,cell,52,()=>Select(i,n));
             DrawSegment(xx,y,cell,n,rank,milestone);

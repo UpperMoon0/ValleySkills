@@ -8,7 +8,7 @@ Open the portrait tab. The page draws the farmer portrait, town progress, Master
 
 Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Select a profession twice to confirm. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
 
-Each group of five levels shares a color across skills. Ruby, gold, emerald, blue, violet and orange repeat every 30 levels. A thin stripe marks a completed level from the previous ten. A full block marks a level earned in the selected range. A white sparkle marks an earned profession milestone.
+Each group of ten levels shares a color across skills. Ruby, gold, emerald, blue, violet and orange repeat every 60 levels. Each earned level fills one slot, replacing its previous color. At rank 12 the first two slots are gold and the remaining eight stay ruby. A white sparkle marks an earned profession milestone.
 
 Select a level for its bonuses, crafting and cooking recipes, and profession. Hover an entry for more information. Use the arrows below the level number when there are more than four entries. Vanilla entries use the game's loaded recipe requirements and translated level-up bonuses.
 
