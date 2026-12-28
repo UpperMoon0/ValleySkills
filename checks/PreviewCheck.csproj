@@ -8,6 +8,7 @@
     <EnableModZip>false</EnableModZip>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../src/Skill.cs" Link="Skill.cs" />
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
     <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

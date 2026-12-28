@@ -70,8 +70,7 @@ internal sealed partial class Journal : IClickableMenu
     private string Progress(Skill s,int rank)
     {
         if(rank==s.Cap) return "Max level";
-        long a=s.Threshold(rank);
-        return $"{mod.Experience(s)-a:N0} / {s.Threshold(rank+1)-a:N0} XP";
+        return $"Level {rank+1}   {s.Progress(rank+1,mod.Experience(s)).Label}";
     }
     private string Bonuses(Skill s)
     {
@@ -193,7 +192,7 @@ internal sealed partial class Journal : IClickableMenu
             if(hover)
             {
                 string name=earned||reveal ? (reward==null && !(s.Index>=0 && n is 5 or 10) ? "View details" : RewardName(s,n,reward)) : "Locked";
-                hint=$"{heading}\nLevel {n}  /  {name}\n{Progress(s,rank)}"+Bonuses(s);
+                hint=$"{heading}\nLevel {n}  /  {name}\n{s.Progress(n,mod.Experience(s)).Label}"+Bonuses(s);
             }
             xx+=cell;
         }
@@ -230,18 +229,19 @@ internal sealed partial class Journal : IClickableMenu
         Button(">",191,y+7,32,32,()=>Go((long)end+1),false,end<s.Cap);
         Button("Current",229,y+7,90,32,()=>Go(Rank(s)));
         Text($"Level {at}",330,y+17,98,Ink,.9f,true);
-        Text(Progress(s,rank),433,y+17,w-446,Green,.85f,true);
+        long xp=mod.Experience(s);
+        var progress=s.Progress(at,xp);
+        Text(progress.Label,433,y+17,w-446,Green,.85f,true);
         int span=w-349;
         Fill(334,y+30,span,8,Edge);
-        long low=s.Threshold(rank);
-        double fraction=rank==s.Cap?1:(double)(mod.Experience(s)-low)/Math.Max(1,s.Threshold(rank+1)-low);
-        Fill(335,y+31,(int)((span-2)*fraction),6,Green);
+        int pixels=(int)((span-2)*progress.Fraction);
+        if(pixels>0) Fill(335,y+31,pixels,6,Green);
         var r=s.Data.Rewards.GetValueOrDefault(at);
         bool locked=at>rank;
         if(locked&&!reveal)
         {
             Text("Locked",15,y+67,w-25,Ink);
-            Text($"Earn {s.Threshold(at)-mod.Experience(s):N0} more XP to reach this level.",15,y+98,w-25,Brown,.93f);
+            Text(s.Threshold(at)==long.MaxValue?"Beyond the XP limit.":$"Earn {s.Threshold(at)-xp:N0} more XP to reach this level.",15,y+98,w-25,Brown,.93f);
             return;
         }
         DrawUnlocks(s,r,y,w);

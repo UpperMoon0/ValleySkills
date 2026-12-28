@@ -75,6 +75,11 @@ public sealed class Checks : Mod
                 T Field<T>(string name)=>(T)page.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(page)!;
                 void Click(int x,int y)=>page.receiveLeftClick(Field<int>("x0")+(int)(x),Field<int>("y0")+(int)(y));
                 void Require(bool ok){if(!ok)throw new Exception("step "+step);}
+                void CheckBar(int expected)
+                {
+                    int first=(Field<int>("y0")+146+33)*w+Field<int>("x0")+335;
+                    Require(buffer.Skip(first).Take(261).Count(c=>c==new Color(32,101,78))==expected);
+                }
                 switch(step++)
                 {
                     case 0:
@@ -89,8 +94,8 @@ public sealed class Checks : Mod
                             x+=j%5==4?52:34;
                         }
                         Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
-                    case 1: Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
-                    case 2: Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
+                    case 1: CheckBar(261); Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
+                    case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
                     case 3: Require(Field<int>("at")==15);Click(200,210);break;
                     case 4: Click(200,210);break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
@@ -174,6 +179,32 @@ public sealed class Checks : Mod
                         var choices=Field<System.Collections.IList>("entries").Cast<object>().Take(2).ToArray();
                         Require(choices.Length==2 && choices[0].ToString()!.Contains("Blacksmith") &&
                             choices[1].ToString()!.Contains("Prospector") && choices[1].ToString()!.Contains("Chosen = True"));
+                        Game1.player.experiencePoints[3]=17640;
+                        for(int i=0;i<14;i++) page.receiveKeyPress(Keys.Right);
+                        break;
+                    case 30:
+                        Require(Field<int>("at")==24);
+                        CheckBar(0);
+                        var mining=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Mining",Name="Mining",MaxLevel=30,XpPerLevel={{11,1200},{12,1800}}},"test");
+                        Require(mining.Threshold(10)==15000 && mining.Threshold(11)==16200 &&
+                            mining.Threshold(12)==18000 && mining.Threshold(13)==19000);
+                        Require(mining.Level(17999)==11 && mining.Level(18000)==12);
+                        Require(mining.Progress(12,17100).Fraction==.5 && mining.Progress(12,18000).Fraction==1);
+                        var custom=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Test",Name="Test",BaseXp=100,Growth=2,MaxLevel=0,XpPerLevel={{1,50},{3,75}}},"test");
+                        Require(custom.Threshold(1)==50 && custom.Threshold(2)==250 &&
+                            custom.Threshold(3)==325 && custom.Threshold(4)==1125);
+                        foreach(int level in new[]{0,10,11,31})
+                        {
+                            try
+                            {
+                                _=new ValleySkills.Skill(new ValleySkills.Definition{Id="Mining",Name="Mining",
+                                    MaxLevel=30,XpPerLevel={{level,level==11?0:100}}},"test");
+                                Require(false);
+                            }
+                            catch(ArgumentException){}
+                        }
                         File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
                 }
             }

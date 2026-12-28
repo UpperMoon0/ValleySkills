@@ -20,6 +20,10 @@ Run `dotnet build src -c Release -p:GamePath="path to installed game with SMAPI"
 
 Use the sample manifest and skills.json as templates. Set ContentPackFor.UniqueID to NsTut.ValleySkills. Each skill has a stable Id, Name, Icon (qualified item ID), MaxLevel, BaseXp, Growth and Rewards keyed by level. Use Farming, Fishing, Foraging, Mining or Combat to extend native skills. Use unique namespaced IDs for new skills. The first provider owns the curve. Conflicting packs are rejected as a unit. MaxLevel zero is open-ended within numeric limits. Levels use signed 32-bit integers and custom XP uses signed 64-bit integers. Growth defaults to 1 for fixed XP per level. Higher values use geometric growth.
 
+An optional `"XpPerLevel": { "11": 1200, "12": 1800 }` sets the XP cost to earn each listed level. For Mining this puts level 11 at 16,200 total XP and level 12 at 18,000. Other levels retain their original individual costs. Vanilla levels 1–10 are fixed. Custom skills can override costs starting at level 1. Costs must be positive integers. Changing costs in an existing pack changes the rank calculated from saved XP.
+
+The detail bar measures the selected level only. Completed levels show a full bar. The next level shows partial progress and later levels start empty. Locked levels also show the total XP remaining across all intervening levels.
+
 A reward has Name, Description and optional Recipe (existing crafting recipe key), Choices (up to two stable IDs mapped to labels) or RequiresChoice (an earlier ID in that skill). Use Icon for the reward's qualified item ID and Extras for additional entries with Name, Icon and optional Description. These fields describe effects supplied by the provider. The game handles native levels 1â€“10. The journal computes extra levels from cumulative XP over 15,000 and leaves the base levels and Mastery intact. The displayed rank uses permanent XP. Temporary level bonuses appear on hover. The provider supplies custom XP sources and implements effects for profession IDs. Additional recipe unlocks are permanent.
 
 ## SMAPI API
