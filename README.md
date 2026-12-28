@@ -2,9 +2,11 @@
 
 Valley Skills adds paged progression to the existing inventory Skills tab in Stardew Valley 1.6.15 with SMAPI 4.5.2. The framework stays out of the way until a provider registers a skill. It only replaces the unmodified SkillsPage type. There is no separate launch screen.
 
-## Using the journal
+## Inventory controls
 
-Open your inventory and choose the portrait tab. Select a skill, scroll or use the arrows to move through levels, or use Go to level and Enter. Use Profile to see the original skill, mastery and wallet view. Future rewards stay hidden until you select Show spoilers. Select a profession twice to confirm a permanent choice. Directional keys navigate levels and skills. Search accepts Latin letters, numbers and spaces.
+Open the portrait tab. The vanilla portrait, wallet and mastery area stay in place. Click a skill name to expand or collapse the row, or select an individual segment to inspect a level. Hover a row for XP and profession bonuses. A scrollbar appears when the list exceeds six rows or the expanded panel needs more room. Use the wheel, arrows, track or draggable thumb. Scrolling a selected skill out of view closes its details.
+
+Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Select a profession twice to confirm. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
 
 ## Building and installing
 
@@ -14,7 +16,7 @@ Run `dotnet build src -c Release -p:GamePath="path to installed game with SMAPI"
 
 Use the sample manifest and skills.json as templates. Set ContentPackFor.UniqueID to NsTut.ValleySkills. Each skill has a stable Id, Name, Icon (qualified item ID), MaxLevel, BaseXp, Growth and Rewards keyed by level. Use Farming, Fishing, Foraging, Mining or Combat to extend native skills. Use unique namespaced IDs for new skills. The first provider owns the curve. Conflicting packs are rejected as a unit. MaxLevel zero is open-ended within numeric limits. Levels use signed 32-bit integers and custom XP uses signed 64-bit integers. Growth defaults to 1 for fixed XP per level. Higher values use geometric growth.
 
-A reward has Name, Description and optional Recipe (existing crafting recipe key), Choices (up to two stable IDs mapped to labels) or RequiresChoice (an earlier ID in that skill). The game handles native levels 1–10. The journal computes extra levels from cumulative XP over 15,000 and leaves the base levels and Mastery intact. The Profile button therefore shows native values only. The provider supplies custom XP sources and implements effects for profession IDs. Additional recipe unlocks are permanent.
+A reward has Name, Description and optional Recipe (existing crafting recipe key), Choices (up to two stable IDs mapped to labels) or RequiresChoice (an earlier ID in that skill). The game handles native levels 1–10. The journal computes extra levels from cumulative XP over 15,000 and leaves the base levels and Mastery intact. The displayed rank uses permanent XP. Temporary level bonuses appear on hover. The provider supplies custom XP sources and implements effects for profession IDs. Additional recipe unlocks are permanent.
 
 ## SMAPI API
 
@@ -31,7 +33,7 @@ public interface ISkills {
 }
 ```
 
-Register on GameLaunched before opening a save. Award custom XP on the local player's client exactly once. Custom XP and choices live in farmer modData. Only the current farmer is exposed through this API. Install the same packs for each player. Co-op, split screen, localized text input, SpaceCore and controller-only navigation have not been fully tested.
+Register on GameLaunched before opening a save. Award custom XP on the local player's client exactly once. Custom XP and choices live in farmer modData. Only the current farmer is exposed through this API. Install the same packs for each player. Co-op, split screen, SpaceCore and controller-only navigation have not been fully tested.
 
 ## Developer checks
 

@@ -4,15 +4,19 @@ using StardewValley.Menus;
 
 namespace ValleySkills;
 
+public sealed class Settings { public bool ShowLockedRewards { get; set; } }
+
 public sealed class ModEntry : Mod
 {
     internal readonly List<Skill> Skills = new();
     internal const string Prefix = "NsTut.ValleySkills/";
+    internal bool ShowLockedRewards { get; private set; }
     private bool Active => Skills.Count > 5 || Skills.Any(s=>s.Owner!="Stardew Valley");
     public override object GetApi() => new SkillsApi(this);
 
     public override void Entry(IModHelper helper)
     {
+        ShowLockedRewards=helper.ReadConfig<Settings>().ShowLockedRewards;
         string[] icons={"(O)24","(O)145","(O)16","(T)Pickaxe","(W)4"};
         for(int i=0;i<5;i++)
         {
