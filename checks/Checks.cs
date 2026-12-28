@@ -45,11 +45,6 @@ public sealed class Checks : Mod
                 Game1.activeClickableMenu=new GameMenu(GameMenu.skillsTab);
             }
         };
-        // Keep hover tooltips out of the sampled UI without moving the desktop cursor.
-        bool manual=File.Exists(Path.Combine(helper.DirectoryPath,"manual"));
-        helper.Events.Display.RenderingActiveMenu += (_,_)=>{
-            if(opened && !manual) Game1.oldMouseState=default;
-        };
         helper.Events.Display.Rendered += (_,e)=>{
             if(!opened || Game1.activeClickableMenu is not GameMenu gm || gm.GetCurrentPage() is not { } page ||
                 page.GetType().Name!="Journal" || ++frames%25!=0 || File.Exists(Path.Combine(helper.DirectoryPath,"manual"))) return;
