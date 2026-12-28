@@ -120,7 +120,7 @@ internal sealed partial class Journal
             foreach(bool cooking in new[]{false,true})
                 foreach(var (name,data) in cooking?CraftingRecipe.cookingRecipes:CraftingRecipe.craftingRecipes)
                     if(CraftingRecipe.TryParseLevelRequirement(name,data,cooking,out int skill,out int level,false)
-                        && skill==s.Index && level==at && (cooking || name!=reward?.Recipe))
+                        && skill==s.Index && level==at && (cooking || !eligible || name!=reward?.Recipe))
                         AddRecipe(name,cooking);
         }
         if(reward!=null && eligible)

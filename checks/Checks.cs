@@ -192,6 +192,22 @@ public sealed class Checks : Mod
                     case 30:
                         Require(Field<int>("at")==24);
                         CheckBar(0);
+                        const BindingFlags methods=BindingFlags.NonPublic|BindingFlags.Instance;
+                        var skillRow=Field<System.Collections.IList>("rows")[1]!;
+                        var offered=page.GetType().GetMethod("AvailableReward",methods)!;
+                        object? Level25()=>offered.Invoke(page,new object[]{skillRow,25});
+                        Require(Level25()!=null);
+                        Game1.player.modData["NsTut.ValleySkills/Mining/15"]="Surveyor";
+                        Require(Level25()==null);
+                        // A hidden provider entry must not suppress the vanilla Crystalarium.
+                        var conditional=Activator.CreateInstance(offered.ReturnType)!;
+                        offered.ReturnType.GetProperty("RequiresChoice")!.SetValue(conditional,"Engineer");
+                        offered.ReturnType.GetProperty("Recipe")!.SetValue(conditional,"Crystalarium");
+                        page.GetType().GetField("at",methods)!.SetValue(page,9);
+                        page.GetType().GetMethod("LoadEntries",methods)!.Invoke(page,new[]{skillRow,conditional});
+                        var nativeName=new CraftingRecipe("Crystalarium",false).DisplayName;
+                        Require(Field<System.Collections.IList>("entries").Cast<object>().Count(entry=>
+                            (string)entry.GetType().GetProperty("Label")!.GetValue(entry)! == nativeName)==1);
                         var mining=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Mining",Name="Mining",MaxLevel=30,XpPerLevel={{11,1200},{12,1800}}},"test");
                         Require(mining.Threshold(10)==15000 && mining.Threshold(11)==16200 &&

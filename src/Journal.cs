@@ -155,6 +155,12 @@ internal sealed partial class Journal : IClickableMenu
         else {thumb=bar=Rectangle.Empty;grab=null;}
         if(hint!=null && grab==null && innerGrab==null) drawHoverText(batch,hint,Game1.smallFont);
     }
+    private Reward? AvailableReward(Skill skill,int level)
+    {
+        var reward=skill.Data.Rewards.GetValueOrDefault(level);
+        return reward!=null && mod.Eligible(skill,reward) ? reward : null;
+    }
+
     private void DrawRow(int i,int y)
     {
         Skill s=rows[i];
@@ -187,7 +193,7 @@ internal sealed partial class Journal : IClickableMenu
             }
             int n=start+j;
             bool earned=n<=rank;
-            var reward=s.Data.Rewards.GetValueOrDefault(n);
+            var reward=AvailableReward(s,n);
             bool milestone=(s.Index>=0 && n is 5 or 10) || reward?.Choices.Count>0;
             bool active=open && at==n;
             bool hover=Hit(xx,y+7,cell,52,()=>Select(i,n));
