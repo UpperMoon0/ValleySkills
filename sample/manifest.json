@@ -1,0 +1,10 @@
+{
+  "Name": "Fault Lines Preview",
+  "Author": "NsTut",
+  "Version": "0.1.0",
+  "UniqueID": "NsTut.ValleySkills.Examples",
+  "Description": "Example branches and illustrative rewards for Valley Skills.",
+  "ContentPackFor": {
+    "UniqueID": "NsTut.ValleySkills"
+  }
+}

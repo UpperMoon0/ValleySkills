@@ -1,0 +1,13 @@
+{
+  "Name": "Skills integration checks",
+  "Author": "NsTut",
+  "Version": "0.1.0",
+  "UniqueID": "NsTut.ValleySkills.Checks",
+  "Description": "Development-only tests.",
+  "EntryDll": "PreviewCheck.dll",
+  "Dependencies": [
+    {
+      "UniqueID": "NsTut.ValleySkills"
+    }
+  ]
+}

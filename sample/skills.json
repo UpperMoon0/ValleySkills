@@ -1,0 +1,167 @@
+[
+  {
+    "Id": "Mining",
+    "Name": "Mining",
+    "Icon": "(T)Pickaxe",
+    "MaxLevel": 30,
+    "Rewards": {
+      "1": {
+        "Name": "Cherry Bomb",
+        "Description": "Vanilla Mining unlock."
+      },
+      "2": {
+        "Name": "Staircase",
+        "Description": "Vanilla Mining unlock."
+      },
+      "3": {
+        "Name": "Miner’s Treat",
+        "Description": "Vanilla Mining unlock."
+      },
+      "4": {
+        "Name": "Glowstone Ring & Transmute (Fe)",
+        "Description": "Vanilla Mining unlock."
+      },
+      "5": {
+        "Name": "Miner or Geologist",
+        "Description": "Vanilla Mining unlock."
+      },
+      "6": {
+        "Name": "Bomb",
+        "Description": "Vanilla Mining unlock."
+      },
+      "7": {
+        "Name": "Transmute (Au)",
+        "Description": "Vanilla Mining unlock."
+      },
+      "8": {
+        "Name": "Mega Bomb",
+        "Description": "Vanilla Mining unlock."
+      },
+      "9": {
+        "Name": "Crystalarium",
+        "Description": "Vanilla Mining unlock."
+      },
+      "10": {
+        "Name": "Choose a profession",
+        "Description": "Vanilla Mining unlock."
+      },
+      "11": {
+        "Name": "Survey hammer",
+        "Description": "Read a buried seam before committing a swing."
+      },
+      "12": {
+        "Name": "Iron braces",
+        "Description": "Reinforce a cracked roof once per chamber."
+      },
+      "13": {
+        "Name": "Aquamarine lens",
+        "Description": "Reveal water behind rock within two tiles."
+      },
+      "14": {
+        "Name": "Cart dispatch",
+        "Description": "Send a load of minerals to safety during a run."
+      },
+      "15": {
+        "Name": "Choose a specialty",
+        "Description": "Demo profession",
+        "Choices": {
+          "Engineer": "Engineer",
+          "Surveyor": "Surveyor"
+        }
+      },
+      "20": {
+        "Name": "Deep corer",
+        "Description": "Extract a sample through a supporting pillar."
+      },
+      "25": {
+        "Name": "Precision engineering",
+        "Description": "Choose a training path.",
+        "Choices": {
+          "Builder": "Builder",
+          "Machinist": "Machinist"
+        },
+        "RequiresChoice": "Engineer"
+      },
+      "30": {
+        "Name": "Quarry foreman",
+        "Description": "Unlock the final quarry project."
+      }
+    }
+  },
+  {
+    "Id": "Fishing",
+    "Name": "Fishing",
+    "Icon": "(O)145",
+    "MaxLevel": 100,
+    "Rewards": {
+      "30": {
+        "Name": "Tidal chart",
+        "Description": "Preview the next tide."
+      },
+      "50": {
+        "Name": "Open-water charter",
+        "Description": ""
+      },
+      "75": {
+        "Name": "Storm fishing",
+        "Description": ""
+      },
+      "100": {
+        "Name": "Master angler",
+        "Description": ""
+      }
+    }
+  },
+  {
+    "Id": "Valley.Geology",
+    "Name": "Geology",
+    "Icon": "(O)62",
+    "MaxLevel": 15,
+    "Rewards": {
+      "5": {
+        "Name": "Assay kit",
+        "Description": ""
+      },
+      "10": {
+        "Name": "Cutting bench",
+        "Description": ""
+      },
+      "15": {
+        "Name": "Exhibit curator",
+        "Description": ""
+      }
+    }
+  },
+  {
+    "Id": "Valley.Navigation",
+    "Name": "Navigation",
+    "Icon": "(O)787",
+    "MaxLevel": 0,
+    "Rewards": {
+      "35": {
+        "Name": "Coastal map",
+        "Description": ""
+      },
+      "50": {
+        "Name": "Ocean currents",
+        "Description": ""
+      }
+    }
+  },
+  {
+    "Id": "Valley.Alchemy",
+    "Name": "Alchemy",
+    "Icon": "(O)773",
+    "MaxLevel": 8,
+    "Rewards": {
+      "3": {
+        "Name": "Field tonic",
+        "Description": ""
+      },
+      "8": {
+        "Name": "Grand elixir",
+        "Description": ""
+      }
+    }
+  }
+]
