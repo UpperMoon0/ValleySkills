@@ -241,7 +241,10 @@ internal sealed partial class Journal : IClickableMenu
         Text($"Level {at}",330,y+17,98,Ink,.9f,true);
         long xp=mod.Experience(s);
         var progress=s.Progress(at,xp);
-        Text(progress.Label,433,y+17,w-446,Green,.85f,true);
+        string label=s.ProgressLabel(at,xp,reveal);
+        Text(label,433,y+17,w-446,Green,.85f,true);
+        if(label!=progress.Label && Rect(330,y+4,w-338,36).Contains(Game1.getMouseX(),Game1.getMouseY()))
+            hint=$"Level {at}  /  {progress.Label}\n{label}";
         int span=w-349;
         Fill(334,y+30,span,8,Edge);
         int pixels=(int)((span-2)*progress.Fraction);

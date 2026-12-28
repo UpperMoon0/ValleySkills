@@ -210,6 +210,10 @@ public sealed class Checks : Mod
                             (string)entry.GetType().GetProperty("Label")!.GetValue(entry)! == nativeName)==1);
                         var mining=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Mining",Name="Mining",MaxLevel=30,XpPerLevel={{11,1200},{12,1800}}},"test");
+                        var preview=new ValleySkills.Skill(new ValleySkills.Definition{Id="Mining",Name="Mining",MaxLevel=30},"test");
+                        Require(preview.ProgressLabel(15,17640,true)==$"{2360:N0} XP left");
+                        Require(preview.ProgressLabel(15,17640,false)==preview.Progress(15,17640).Label);
+                        Require(preview.ProgressLabel(15,20000,true)==preview.Progress(15,20000).Label);
                         Require(mining.Threshold(10)==15000 && mining.Threshold(11)==16200 &&
                             mining.Threshold(12)==18000 && mining.Threshold(13)==19000);
                         Require(mining.Level(17999)==11 && mining.Level(18000)==12);

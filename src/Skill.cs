@@ -105,6 +105,14 @@ internal sealed class Skill
         return ($"{earned:N0} / {cost:N0} XP",earned==cost?1:(double)earned/cost);
     }
 
+    internal string ProgressLabel(int level,long xp,bool showLockedRewards)
+    {
+        // The reward preview replaces the normal locked panel, including the XP distance.
+        long target=Threshold(level);
+        return showLockedRewards && target!=long.MaxValue && xp<target
+            ? $"{target-xp:N0} XP left" : Progress(level,xp).Label;
+    }
+
     internal int Level(long xp)
     {
         int lo=0, hi=Cap;
