@@ -222,6 +222,16 @@ public sealed class Checks : Mod
                             Id="Test",Name="Test",BaseXp=100,Growth=2,MaxLevel=0,XpPerLevel={{1,50},{3,75}}},"test");
                         Require(custom.Threshold(1)==50 && custom.Threshold(2)==250 &&
                             custom.Threshold(3)==325 && custom.Threshold(4)==1125);
+                        var overrides=new ValleySkills.Definition{Id="Steep",Name="Steep",BaseXp=1,Growth=10,MaxLevel=0};
+                        overrides.Rewards[5]=new ValleySkills.Reward{Name="Path",Choices={{"pack.route_1","Engineer"}}};
+                        overrides.Rewards[10]=new ValleySkills.Reward{Name="Tools",RequiresChoice="pack.route_1"};
+                        for(int n=1;n<=20;n++) overrides.XpPerLevel[n]=100;
+                        var steep=new ValleySkills.Skill(overrides,"test");
+                        Require(steep.Threshold(20)==2000 && steep.Level(2000)==20 && steep.Threshold(21)==long.MaxValue);
+                        Require(steep.ChoiceLabel("pack.route_1")=="Engineer");
+                        overrides.XpPerLevel.Remove(19);
+                        var gap=new ValleySkills.Skill(overrides,"test");
+                        Require(gap.Threshold(20)==1_000_000_000_000_001_900L);
                         foreach(int level in new[]{0,10,11,31})
                         {
                             try

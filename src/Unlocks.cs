@@ -143,7 +143,7 @@ internal sealed partial class Journal
         Fill(14,y+44,w-29,2,Edge*.55f);
         if(entries.Count==0)
         {
-            Text(reward==null?"No new unlocks":"Requires "+reward.RequiresChoice,16,y+84,w-32,Brown);
+            Text(reward?.RequiresChoice is string required?"Requires "+s.ChoiceLabel(required):"No new unlocks",16,y+84,w-32,Brown);
             return;
         }
         details=Rect(8,y+46,w-10,78);

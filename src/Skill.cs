@@ -38,7 +38,7 @@ internal sealed class Skill
     internal readonly int Index;
     internal string Owner;
     private readonly int[] changedLevels;
-    private readonly long[] adjustments;
+    private readonly long[] changedTotals;
     internal int Cap => Data.MaxLevel == 0 ? int.MaxValue : Data.MaxLevel;
     internal int Start => Index < 0 ? 0 : 10;
     internal Skill(Definition definition,string owner)
@@ -52,15 +52,19 @@ internal sealed class Skill
             || Data.Rewards == null) throw new ArgumentException("Invalid definition for "+Data.Id);
         if(Data.XpPerLevel==null) throw new ArgumentException("Missing XP table for "+Data.Id);
         changedLevels=Data.XpPerLevel.Keys.ToArray();
-        adjustments=new long[changedLevels.Length];
-        long delta=0;
+        changedTotals=new long[changedLevels.Length];
+        int previous=Start;
+        long total=Stages[Start];
         for(int i=0;i<changedLevels.Length;i++)
         {
             int level=changedLevels[i], cost=Data.XpPerLevel[level];
-            if(level<=Start || level>Cap || cost<1 || Curve(level)==long.MaxValue)
+            if(level<=Start || level>Cap || cost<1)
                 throw new ArgumentException($"Invalid XP cost in {Data.Id} at level {level}");
-            delta+=cost-(Curve(level)-Curve(level-1));
-            adjustments[i]=delta;
+            // Only evaluate the intervening default levels. A replaced level may
+            // have a nominal cost greater than the entire representable XP range.
+            total=Add(Add(total,DefaultCost(previous,level-1)),cost);
+            changedTotals[i]=total;
+            previous=level;
         }
         var options = new HashSet<string>();
         foreach (var (level,r) in Data.Rewards)
@@ -74,27 +78,39 @@ internal sealed class Skill
         }
     }
 
-    // Cumulative thresholds, evaluated on demand. Avoid allocating one row per level.
-    private long Curve(int level)
+    private static long Add(long xp,long cost) => cost>=long.MaxValue-xp ? long.MaxValue : xp+cost;
+
+    // Sum (after, through] in constant time. Retain the original cumulative
+    // rounding for fractional curves and avoid subtracting saturated totals.
+    private long DefaultCost(int after,int through)
     {
-        if (level <= 0) return 0;
-        if (Index >= 0 && level <= 10) return Stages[level];
-        int n = level - Start;
-        long offset = Stages[Start];
-        if (Data.Growth == 1) return offset + (long)n * Data.BaseXp;
-        double total = Data.BaseXp * ((Math.Pow(Data.Growth,n)-1)/(Data.Growth-1));
-        return total >= long.MaxValue - offset ? long.MaxValue : offset + (long)Math.Round(total);
+        int count=through-after;
+        if(count==0) return 0;
+        if(Data.Growth==1) return (long)count*Data.BaseXp;
+        int skip=after-Start;
+        double growth=Data.Growth;
+        double Sum(int n) => n==0 ? 0 : n==1 ? Data.BaseXp :
+            ((Math.Pow(growth,n)-1)/(growth-1))*Data.BaseXp;
+        double end=Sum(skip+count);
+        double diff=end<long.MaxValue ? Math.Round(end)-Math.Round(Sum(skip)) :
+            Math.Round(Math.Pow(growth,skip)*Sum(count));
+        return diff>=long.MaxValue ? long.MaxValue : (long)diff;
     }
-    // Sparse changes replace individual costs and shift all later thresholds.
+
     internal long Threshold(int level)
     {
-        long value=Curve(level);
-        if(changedLevels.Length==0 || value==long.MaxValue) return value;
+        if(level<=0) return 0;
+        if(level<=Start) return Stages[level];
         int index=Array.BinarySearch(changedLevels,level);
-        if(index<0) index=~index-1;
-        long delta=index<0?0:adjustments[index];
-        return delta>0 && value>=long.MaxValue-delta?long.MaxValue:value+delta;
+        if(index>=0) return changedTotals[index];
+        index=~index-1;
+        int after=index<0 ? Start : changedLevels[index];
+        long xp=index<0 ? Stages[Start] : changedTotals[index];
+        return Add(xp,DefaultCost(after,level));
     }
+
+    internal string ChoiceLabel(string id) =>
+        Data.Rewards.Values.Select(r=>r.Choices.GetValueOrDefault(id)).First(label=>label!=null)!;
 
     internal (string Label,double Fraction) Progress(int level,long xp)
     {
