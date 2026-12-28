@@ -8,6 +8,10 @@ Open the portrait tab. The page draws the farmer portrait, town progress, Master
 
 Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Select a profession twice to confirm. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
 
+Each group of five levels shares a color across skills. Ruby, gold, emerald, blue, violet and orange repeat every 30 levels. A thin stripe marks a completed level from the previous ten. A full block marks a level earned in the selected range. A white sparkle marks an earned profession milestone.
+
+Select a level for its bonuses, crafting and cooking recipes, and profession. Hover an entry for more information. Use the arrows below the level number when there are more than four entries. Vanilla entries use the game's loaded recipe requirements and translated level-up bonuses.
+
 ## Building and installing
 
 Run `dotnet build src -c Release -p:GamePath="path to installed game with SMAPI"`. Extract the generated mod ZIP to Mods. The optional sample folder is a separate content pack containing illustrative unlocks. It does not implement Fault Lines gameplay. Do not put the checks project in your regular Mods folder.
@@ -16,7 +20,7 @@ Run `dotnet build src -c Release -p:GamePath="path to installed game with SMAPI"
 
 Use the sample manifest and skills.json as templates. Set ContentPackFor.UniqueID to NsTut.ValleySkills. Each skill has a stable Id, Name, Icon (qualified item ID), MaxLevel, BaseXp, Growth and Rewards keyed by level. Use Farming, Fishing, Foraging, Mining or Combat to extend native skills. Use unique namespaced IDs for new skills. The first provider owns the curve. Conflicting packs are rejected as a unit. MaxLevel zero is open-ended within numeric limits. Levels use signed 32-bit integers and custom XP uses signed 64-bit integers. Growth defaults to 1 for fixed XP per level. Higher values use geometric growth.
 
-A reward has Name, Description and optional Recipe (existing crafting recipe key), Choices (up to two stable IDs mapped to labels) or RequiresChoice (an earlier ID in that skill). The game handles native levels 1–10. The journal computes extra levels from cumulative XP over 15,000 and leaves the base levels and Mastery intact. The displayed rank uses permanent XP. Temporary level bonuses appear on hover. The provider supplies custom XP sources and implements effects for profession IDs. Additional recipe unlocks are permanent.
+A reward has Name, Description and optional Recipe (existing crafting recipe key), Choices (up to two stable IDs mapped to labels) or RequiresChoice (an earlier ID in that skill). Use Icon for the reward's qualified item ID and Extras for additional entries with Name, Icon and optional Description. These fields describe effects supplied by the provider. The game handles native levels 1–10. The journal computes extra levels from cumulative XP over 15,000 and leaves the base levels and Mastery intact. The displayed rank uses permanent XP. Temporary level bonuses appear on hover. The provider supplies custom XP sources and implements effects for profession IDs. Additional recipe unlocks are permanent.
 
 ## SMAPI API
 

@@ -52,6 +52,7 @@ internal sealed partial class Journal : IClickableMenu
         if(expanded<0) return;
         at=(int)Math.Clamp(n,1,rows[expanded].Cap);
         pending=null;
+        unlockPage=0;
         entering=false;
     }
     private void Collapse()
@@ -180,15 +181,11 @@ internal sealed partial class Journal : IClickableMenu
             int cell=(j%5==4)?52:34;
             bool active=open && at==n;
             bool hover=Hit(xx,y+7,cell,52,()=>Select(i,n));
-            int size=milestone?14:8;
-            var src=new Rectangle((milestone?145:129)+(earned?size:0),338,size,9);
-            var dest=Rect(xx+(cell==52 && !milestone?11:1),y+15,Math.Min(cell-2,size*4),36);
-            b.Draw(Game1.mouseCursors,new Rectangle(dest.X-3,dest.Y+4,dest.Width,dest.Height),src,Color.Black*.30f);
-            b.Draw(Game1.mouseCursors,dest,src,Color.White);
+            DrawSegment(xx,y,cell,n,rank,milestone);
             if(active || hover) Fill(xx+2,y+56,cell-4,4,active?Green:Brown);
             if(hover)
             {
-                string name=earned||reveal?RewardName(s,n,reward):"Locked";
+                string name=earned||reveal ? (reward==null && !(s.Index>=0 && n is 5 or 10) ? "View details" : RewardName(s,n,reward)) : "Locked";
                 hint=$"{heading}\nLevel {n}  /  {name}\n{Progress(s,rank)}"+Bonuses(s);
             }
             xx+=cell;
@@ -254,14 +251,7 @@ internal sealed partial class Journal : IClickableMenu
             }
             return;
         }
-        Text($"Level {at}   /   "+RewardName(s,at,r),15,y+67,w-30,Ink);
-        string desc=r?.Description??"";
-        if(s.Index>=0 && at is 5 or 10 && Game1.player.getProfessionForSkill(s.Index,at) is int prof && prof>=0)
-            desc=string.Join(" ",LevelUpMenu.getProfessionDescription(prof).Skip(1));
-        if(desc.Length==0) desc=s.Owner;
-        Text(desc.Replace('\n',' '),15,y+98,w-30,Brown,.92f);
-        if(Rect(12,y+45,w-20,60).Contains(Game1.getMouseX(),Game1.getMouseY()) && Game1.smallFont.MeasureString(desc).X>w-30)
-            hint=Game1.parseText(desc,Game1.smallFont,380);
+        DrawUnlocks(s,r,y,w);
     }
     private void DrawScrollbar()
     {

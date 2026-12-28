@@ -1,9 +1,18 @@
 namespace ValleySkills;
 
+public sealed class Unlock
+{
+    public string Name { get; set; } = "";
+    public string Icon { get; set; } = "";
+    public string Description { get; set; } = "";
+}
+
 public sealed class Reward
 {
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
+    public string? Icon { get; set; }
+    public List<Unlock> Extras { get; set; } = new();
     public string? Recipe { get; set; }
     public Dictionary<string,string> Choices { get; set; } = new();
     public string? RequiresChoice { get; set; }
@@ -42,6 +51,7 @@ internal sealed class Skill
         foreach (var (level,r) in Data.Rewards)
         {
             if (level <= 0 || level > Cap || r == null || string.IsNullOrWhiteSpace(r.Name)
+                || r.Extras == null || r.Extras.Any(e=>e==null || string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.Icon) || e.Description==null)
                 || r.Description == null || r.Choices == null || r.Choices.Count > 2
                 || (r.RequiresChoice != null && !options.Contains(r.RequiresChoice))
                 || r.Choices.Any(p=>string.IsNullOrWhiteSpace(p.Key) || string.IsNullOrWhiteSpace(p.Value) || !options.Add(p.Key)))

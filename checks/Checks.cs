@@ -102,7 +102,43 @@ public sealed class Checks : Mod
                         Game1.stats.Set("MasteryExp",15000u);
                         Game1.player.mailReceived.Add("ccBoilerRoom");
                         break;
-                    case 18: Require(MasteryTrackerMenu.getCurrentMasteryLevel()>0);File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
+                    case 18: Require(MasteryTrackerMenu.getCurrentMasteryLevel()>0);Click(480,90);break;
+                    case 19: Require(Field<int>("at")==19);for(int j=0;j<10;j++)page.receiveKeyPress(Keys.Left);break;
+                    case 20:
+                        Require(Field<int>("at")==9);
+                        var entries=Field<System.Collections.IList>("entries");
+                        Require(entries.Count>=2 && entries.Cast<object>().Any(e=>e.ToString()!.Contains("Crystalarium")));
+                        Click(285,90);
+                        break;
+                    case 21:
+                        var skills=Field<System.Collections.IList>("rows");
+                        var load=page.GetType().GetMethod("LoadEntries",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                        var go=page.GetType().GetMethod("Go",BindingFlags.NonPublic|BindingFlags.Instance)!;
+                        var log=new List<string>();
+                        foreach(var skill in skills)
+                        for(int level=1;level<=10;level++)
+                        {
+                            go.Invoke(page,new object[]{(long)level});
+                            load.Invoke(page,new object?[]{skill,null});
+                            var list=Field<System.Collections.IList>("entries");
+                            Require(list.Count>0);
+                            log.Add(level+" "+string.Join(" ",list.Cast<object>()));
+                        }
+                        File.WriteAllLines(Path.Combine(helper.DirectoryPath,"entries.txt"),log);
+                        Game1.player.experiencePoints[0]=380;
+                        Click(220,34);
+                        break;
+                    case 22:
+                        Require(Field<System.Collections.IList>("entries").Count==5);
+                        Click(86,187);
+                        break;
+                    case 23:
+                        Require(Field<int>("unlockPage")==1);
+                        Click(24,187);
+                        break;
+                    case 24:
+                        Require(Field<int>("unlockPage")==0);
+                        File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
                 }
             }
             catch(Exception ex){File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),ex.ToString());Game1.game1.Exit();}

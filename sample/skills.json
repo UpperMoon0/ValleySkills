@@ -5,61 +5,25 @@
     "Icon": "(T)Pickaxe",
     "MaxLevel": 30,
     "Rewards": {
-      "1": {
-        "Name": "Cherry Bomb",
-        "Description": "Vanilla Mining unlock."
-      },
-      "2": {
-        "Name": "Staircase",
-        "Description": "Vanilla Mining unlock."
-      },
-      "3": {
-        "Name": "Miner’s Treat",
-        "Description": "Vanilla Mining unlock."
-      },
-      "4": {
-        "Name": "Glowstone Ring & Transmute (Fe)",
-        "Description": "Vanilla Mining unlock."
-      },
-      "5": {
-        "Name": "Miner or Geologist",
-        "Description": "Vanilla Mining unlock."
-      },
-      "6": {
-        "Name": "Bomb",
-        "Description": "Vanilla Mining unlock."
-      },
-      "7": {
-        "Name": "Transmute (Au)",
-        "Description": "Vanilla Mining unlock."
-      },
-      "8": {
-        "Name": "Mega Bomb",
-        "Description": "Vanilla Mining unlock."
-      },
-      "9": {
-        "Name": "Crystalarium",
-        "Description": "Vanilla Mining unlock."
-      },
-      "10": {
-        "Name": "Choose a profession",
-        "Description": "Vanilla Mining unlock."
-      },
       "11": {
         "Name": "Survey hammer",
-        "Description": "Read a buried seam before committing a swing."
+        "Description": "Read a buried seam before committing a swing.",
+        "Icon": "(T)Pickaxe"
       },
       "12": {
         "Name": "Iron braces",
-        "Description": "Reinforce a cracked roof once per chamber."
+        "Description": "Reinforce a cracked roof once per chamber.",
+        "Icon": "(O)335"
       },
       "13": {
         "Name": "Aquamarine lens",
-        "Description": "Reveal water behind rock within two tiles."
+        "Description": "Reveal water behind rock within two tiles.",
+        "Icon": "(O)62"
       },
       "14": {
         "Name": "Cart dispatch",
-        "Description": "Send a load of minerals to safety during a run."
+        "Description": "Send a load of minerals to safety during a run.",
+        "Icon": "(O)382"
       },
       "15": {
         "Name": "Choose a specialty",
@@ -67,11 +31,13 @@
         "Choices": {
           "Engineer": "Engineer",
           "Surveyor": "Surveyor"
-        }
+        },
+        "Icon": "(O)749"
       },
       "20": {
         "Name": "Deep corer",
-        "Description": "Extract a sample through a supporting pillar."
+        "Description": "Extract a sample through a supporting pillar.",
+        "Icon": "(O)337"
       },
       "25": {
         "Name": "Precision engineering",
@@ -80,11 +46,13 @@
           "Builder": "Builder",
           "Machinist": "Machinist"
         },
-        "RequiresChoice": "Engineer"
+        "RequiresChoice": "Engineer",
+        "Icon": "(O)336"
       },
       "30": {
         "Name": "Quarry foreman",
-        "Description": "Unlock the final quarry project."
+        "Description": "Unlock the final quarry project.",
+        "Icon": "(O)74"
       }
     }
   },
