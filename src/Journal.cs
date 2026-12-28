@@ -6,17 +6,16 @@ using StardewValley.Menus;
 
 namespace ValleySkills;
 
-internal sealed class Journal : IClickableMenu
+internal sealed partial class Journal : IClickableMenu
 {
     private readonly ModEntry mod;
-    private readonly IClickableMenu original;
     private readonly List<(Rectangle Box,Action Click)> hits=new();
     private const float scale=1f;
     private int x0,y0;
     private SpriteBatch b=null!;
     private static readonly Color Ink=new(82,40,25), Brown=new(161,80,35), Green=new(32,101,78),
         Gold=new(252,179,65), Pale=new(255,231,177), White=new(255,246,204), Edge=new(190,122,61);
-    private const int Row=56, Slots=6, Track=264, Rail=627;
+    private const int Row=68, Slots=5, Track=264, Rail=627;
     private readonly List<Skill> rows;
     private readonly bool reveal;
     private int expanded=-1, first, focus, at=1;
@@ -31,13 +30,13 @@ internal sealed class Journal : IClickableMenu
     private int Limit => Math.Max(0,rows.Count+Extra-Slots);
     private int BodyWidth => Limit==0?644:612;
 
-    internal Journal(ModEntry entry,IClickableMenu vanilla)
+    internal Journal(ModEntry entry,GameMenu menu)
     {
-        mod=entry;original=vanilla;reveal=entry.ShowLockedRewards;
+        mod=entry;reveal=entry.ShowLockedRewards;
         int[] order={0,3,2,1,4};
         rows=mod.Skills.OrderBy(s=>s.Index<0?5:Array.IndexOf(order,s.Index)).ToList();
-        xPositionOnScreen=vanilla.xPositionOnScreen; yPositionOnScreen=vanilla.yPositionOnScreen;
-        width=vanilla.width; height=vanilla.height;
+        xPositionOnScreen=menu.xPositionOnScreen; yPositionOnScreen=menu.yPositionOnScreen;
+        width=menu.width; height=menu.height;
     }
     private static int Start(int n)=>((Math.Max(1,n)-1)/10)*10+1;
     private int Rank(Skill s)=>s.Level(mod.Experience(s));
@@ -46,7 +45,7 @@ internal sealed class Journal : IClickableMenu
         focus=index;
         expanded=index;
         Go(target??Rank(rows[index]));
-        first=Math.Clamp(first,Math.Max(0,index-3),Math.Min(index,Limit));
+        first=Math.Clamp(first,Math.Max(0,index-(Slots-Extra)+1),Math.Min(index,Limit));
     }
     private void Go(long n)
     {
@@ -64,7 +63,7 @@ internal sealed class Journal : IClickableMenu
     private void Scroll(int offset)
     {
         first=Math.Clamp(offset,0,Limit);
-        if(expanded>=0 && (expanded<first || expanded>=first+4)) Collapse();
+        if(expanded>=0 && (expanded<first || expanded>=first+Slots-Extra)) Collapse();
         focus=Math.Clamp(focus,first,Math.Min(rows.Count-1,first+Slots-Extra-1));
     }
     private string Progress(Skill s,int rank)
@@ -137,12 +136,10 @@ internal sealed class Journal : IClickableMenu
     {
         b=batch; hits.Clear();hint=null;levelY=null;
         if(Game1.activeClickableMenu is not GameMenu menu) return;
-        original.draw(batch);
-        // Vanilla page uses fixed UI pixels relative to the game menu.
-        x0=menu.xPositionOnScreen+184; y0=menu.yPositionOnScreen+100;
-        // The native two-digit ranks reach the inside edge of the frame.
-        // Cover the full skill region, leaving the portrait and lower panel intact.
-        Box(0,0,660,356,new Color(255,205,134),Edge);
+        x0=menu.xPositionOnScreen+184;
+        y0=menu.yPositionOnScreen+100;
+        DrawFarmer();
+        DrawMilestones();
         int y=10;
         for(int i=first;i<Math.Min(rows.Count,first+Slots-Extra);i++)
         {
@@ -159,38 +156,51 @@ internal sealed class Journal : IClickableMenu
         Skill s=rows[i];
         int rank=Rank(s), w=BodyWidth;
         bool open=i==expanded;
-        bool hot=Rect(4,y,w-4,Row).Contains(Game1.getMouseX(),Game1.getMouseY());
-        if(open || hot) Fill(4,y,w-4,Row-1,open?new Color(255,229,166):new Color(255,218,147));
-        if(hot) hint=s.Data.Name+"  /  "+Progress(s,rank)+Bonuses(s);
-        if(Game1.options.gamepadControls && i==focus) Fill(4,y,4,Row-2,Green);
-        Icon(s,12,y+9,37);
-        Text(s.Data.Name,56,y+27,123,open?Green:Ink);
+        bool hot=Over(4,y,w-4,Row);
+        if(open || hot || (Game1.options.gamepadControls && i==focus))
+            Fill(4,y+3,w-4,Row-6,Color.White*(open?.29f:.16f));
         int start=Start(open?at:rank);
-        for(int j=0;j<10;j++)
+        string heading=s.Data.Name+"  "+rank+(s.Data.MaxLevel==0?"+":" / "+s.Cap);
+        if(hot) hint=heading+"\n"+Progress(s,rank)+Bonuses(s);
+        float labelWidth=Math.Min(115,Game1.smallFont.MeasureString(s.Data.Name).X);
+        Text(s.Data.Name,120-(int)labelWidth,y+35,115,open?Green:Game1.textColor);
+        if(s.Index>=0)
         {
-            if((long)start+j>s.Cap) break;
-            int n=start+j,xx=186+j*30;
+            int icon=s.Index switch {0=>10,1=>20,2=>60,3=>30,_=>120};
+            Sprite(Game1.mouseCursors,new Rectangle(icon,428,10,10),127,y+14);
+        }
+        else Icon(s,126,y+13,42);
+        int xx=174;
+        for(int j=0;j<10 && (long)start+j<=s.Cap;j++)
+        {
+            int n=start+j;
             bool earned=n<=rank;
             var reward=s.Data.Rewards.GetValueOrDefault(n);
             bool milestone=(s.Index>=0 && n is 5 or 10) || reward?.Choices.Count>0;
+            int cell=(j%5==4)?52:34;
             bool active=open && at==n;
-            bool hover=Hit(xx,y+6,30,44,()=>Select(i,n));
-            if(active || hover) Fill(xx,y+8,29,38,active?Green:Ink);
-            Color fill=earned?(milestone?new Color(255,176,21):new Color(218,43,71)):new Color(210,146,71);
-            int inset=milestone?2:4;
-            Box(xx+inset,y+11,29-2*inset,32,fill,earned?new Color(148,54,27):new Color(164,97,37));
-            if(milestone) Fill(xx+inset+2,y+13,25-2*inset,4,Gold);
-            if(open) Text(n<1000?n.ToString():(n%100).ToString("00"),xx+inset+1,y+27,27-2*inset,earned&&!milestone?White:Ink,.78f,true);
+            bool hover=Hit(xx,y+7,cell,52,()=>Select(i,n));
+            int size=milestone?14:8;
+            var src=new Rectangle((milestone?145:129)+(earned?size:0),338,size,9);
+            var dest=Rect(xx+(cell==52 && !milestone?11:1),y+15,Math.Min(cell-2,size*4),36);
+            b.Draw(Game1.mouseCursors,new Rectangle(dest.X-3,dest.Y+4,dest.Width,dest.Height),src,Color.Black*.30f);
+            b.Draw(Game1.mouseCursors,dest,src,Color.White);
+            if(active || hover) Fill(xx+2,y+56,cell-4,4,active?Green:Brown);
             if(hover)
             {
                 string name=earned||reveal?RewardName(s,n,reward):"Locked";
-                hint=$"{s.Data.Name}  /  Level {n}\n{name}\n{Progress(s,rank)}"+Bonuses(s);
+                hint=$"{heading}\nLevel {n}  /  {name}\n{Progress(s,rank)}"+Bonuses(s);
             }
+            xx+=cell;
         }
-        string value=s.Data.MaxLevel==0?rank+"+":rank+"/"+s.Cap;
-        Text(value,489,y+27,w-521,open?Green:Ink,1,true);
-        for(int j=0;j<5;j++) Fill(w-18-j*2,y+23+(open?j:4-j)*2,2+j*4,2,Brown);
-        Fill(8,y+Row-1,w-12,1,Edge);
+        bool buff=s.Index>=0 && Game1.player.getEffectiveSkillLevel(s.Index)>Game1.player.GetUnmodifiedSkillLevel(s.Index);
+        if(rank<100)
+        {
+            var pos=new Vector2(x0+597,y0+y+34);
+            NumberSprite.draw(rank,b,pos+new Vector2(-3,4),Color.Black*.32f,1,.85f,1,0,0);
+            NumberSprite.draw(rank,b,pos,buff?Color.LightGreen:Color.White,1,.87f,1,0,0);
+        }
+        else Text(rank.ToString(),554,y+34,62,Ink,1,true);
         Hit(4,y,w-4,Row,()=>{if(open) Collapse();else Select(i);});
     }
     private string RewardName(Skill s,int n,Reward? r)
@@ -207,7 +217,7 @@ internal sealed class Journal : IClickableMenu
     {
         int rank=Rank(s), start=Start(at), end=(int)Math.Min((long)start+9,s.Cap), w=BodyWidth;
         levelY=y-Row;
-        Box(5,y,w-5,110,Pale,Edge);
+        Box(5,y,w-5,126,Pale,Edge);
         Button("<",12,y+7,32,32,()=>Go(start-10),false,start>1);
         Button(entering?digits+"_":$"{start} - {end}",49,y+7,137,32,()=>{
             if(entering) Submit();else {entering=true;digits="";}
@@ -225,8 +235,8 @@ internal sealed class Journal : IClickableMenu
         bool locked=at>rank;
         if(locked&&!reveal)
         {
-            Text($"Level {at}   /   Locked",15,y+59,w-25,Ink);
-            Text($"Earn {s.Threshold(at)-mod.Experience(s):N0} more XP to reach this level.",15,y+87,w-25,Brown,.93f);
+            Text($"Level {at}   /   Locked",15,y+67,w-25,Ink);
+            Text($"Earn {s.Threshold(at)-mod.Experience(s):N0} more XP to reach this level.",15,y+98,w-25,Brown,.93f);
             return;
         }
         if(r!=null && r.Choices.Count>0 && mod.Pick(s,at)==null)
@@ -237,19 +247,19 @@ internal sealed class Journal : IClickableMenu
             foreach(var (key,label) in r.Choices)
             {
                 int level=at;
-                Button(pending==key?"Confirm "+label:label,15+j++*290,y+68,282,35,()=>{
+                Button(pending==key?"Confirm "+label:label,15+j++*290,y+76,282,35,()=>{
                     if(pending!=key) pending=key;
                     else {mod.Choose(s,level,key);pending=null;}
                 },pending==key,!locked&&eligible);
             }
             return;
         }
-        Text($"Level {at}   /   "+RewardName(s,at,r),15,y+59,w-30,Ink);
+        Text($"Level {at}   /   "+RewardName(s,at,r),15,y+67,w-30,Ink);
         string desc=r?.Description??"";
         if(s.Index>=0 && at is 5 or 10 && Game1.player.getProfessionForSkill(s.Index,at) is int prof && prof>=0)
             desc=string.Join(" ",LevelUpMenu.getProfessionDescription(prof).Skip(1));
         if(desc.Length==0) desc=s.Owner;
-        Text(desc.Replace('\n',' '),15,y+87,w-30,Brown,.92f);
+        Text(desc.Replace('\n',' '),15,y+98,w-30,Brown,.92f);
         if(Rect(12,y+45,w-20,60).Contains(Game1.getMouseX(),Game1.getMouseY()) && Game1.smallFont.MeasureString(desc).X>w-30)
             hint=Game1.parseText(desc,Game1.smallFont,380);
     }
@@ -287,7 +297,7 @@ internal sealed class Journal : IClickableMenu
                 if(playSound) Game1.playSound("smallSelect");
                 return;
             }
-        if(!Rect(0,0,660,356).Contains(x,y)) original.receiveLeftClick(x,y,playSound);
+
     }
     public override void leftClickHeld(int x,int y)
     {
@@ -295,15 +305,10 @@ internal sealed class Journal : IClickableMenu
             Scroll((int)Math.Round(Math.Clamp((y-bar.Y-g)/(double)(bar.Height-thumb.Height),0,1)*Limit));
     }
     public override void releaseLeftClick(int x,int y)=>grab=null;
-    public override void performHoverAction(int x,int y)
-    {
-        if(Rect(0,0,660,356).Contains(x,y)) original.performHoverAction(-1,-1);
-        else original.performHoverAction(x,y);
-    }
     public override void receiveScrollWheelAction(int direction)
     {
         int sign=direction>0?-1:1;
-        if(expanded>=0 && levelY is int y && Rect(186,y,300,Row).Contains(Game1.getMouseX(),Game1.getMouseY()))
+        if(expanded>=0 && levelY is int y && Rect(174,y,380,Row).Contains(Game1.getMouseX(),Game1.getMouseY()))
             Go((long)at+sign*10);
         else Scroll(first+sign);
     }

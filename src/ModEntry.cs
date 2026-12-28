@@ -39,7 +39,7 @@ public sealed class ModEntry : Mod
         helper.Events.Display.MenuChanged += (_,e)=>{
             if(!Context.IsWorldReady || !Active || e.NewMenu is not GameMenu menu) return;
             int i=menu.pages.FindIndex(p=>p.GetType()==typeof(SkillsPage));
-            if(i>=0) menu.pages[i]=new Journal(this,menu.pages[i]);
+            if(i>=0) menu.pages[i]=new Journal(this,menu);
         };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_,_)=>{
             if(!Context.IsWorldReady || !Active) return;

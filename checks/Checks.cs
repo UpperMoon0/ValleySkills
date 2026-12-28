@@ -73,9 +73,9 @@ public sealed class Checks : Mod
                 {
                     case 0: Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
                     case 1: Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
-                    case 2: Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,136);break;
-                    case 3: Require(Field<int>("at")==15);Click(90,207);break;
-                    case 4: Click(90,207);break;
+                    case 2: Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
+                    case 3: Require(Field<int>("at")==15);Click(90,238);break;
+                    case 4: Click(90,238);break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
                     case 6:
                         var thumb=Field<Rectangle>("thumb");
@@ -83,20 +83,26 @@ public sealed class Checks : Mod
                         page.leftClickHeld(thumb.Center.X,thumb.Bottom+400);
                         page.releaseLeftClick(thumb.Center.X,thumb.Bottom+400);
                         break;
-                    case 7: Require(Field<int>("first")==2);Click(77,254);break;
-                    case 8: Require(Field<int>("at")==33);Click(80,246);foreach(var k in "1000000")page.receiveKeyPress(Keys.D0+(k-'0'));page.receiveKeyPress(Keys.Enter);break;
+                    case 7: Require(Field<int>("first")==3);Click(77,254);break;
+                    case 8: Require(Field<int>("at")==33);Click(80,236);foreach(var k in "1000000")page.receiveKeyPress(Keys.D0+(k-'0'));page.receiveKeyPress(Keys.Enter);break;
                     case 9: Require(Field<int>("at")==1000000);gm.changeTab(GameMenu.inventoryTab);gm.changeTab(GameMenu.skillsTab);Click(630,18);break;
-                    case 10: Require(Field<int>("first")==2);Click(80,202);break;
-                    case 11: Require(Field<int>("at")==4);Click(80,202);break;
+                    case 10: Require(Field<int>("first")==3);Click(80,180);break;
+                    case 11: Require(Field<int>("at")==4);Click(80,180);break;
                     case 12: Require(Field<int>("expanded")==-1);Click(630,47);break;
-                    case 13:
+                    case 13: Click(630,47);break;
+                    case 14:
                         Require(Field<int>("first")==0);
                         var rows=Field<System.Collections.IList>("rows");
                         while(rows.Count>5) rows.RemoveAt(rows.Count-1);
                         break;
-                    case 14: Require(Field<Rectangle>("thumb").IsEmpty);Click(90,90);break;
-                    case 15: Require(!Field<Rectangle>("thumb").IsEmpty);Click(90,90);break;
-                    case 16: Require(Field<Rectangle>("thumb").IsEmpty);File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
+                    case 15: Require(Field<Rectangle>("thumb").IsEmpty);Click(90,90);break;
+                    case 16: Require(!Field<Rectangle>("thumb").IsEmpty);Click(90,90);break;
+                    case 17: Require(Field<Rectangle>("thumb").IsEmpty);
+                        Game1.player.mailReceived.Add("canReadJunimoText");
+                        Game1.stats.Set("MasteryExp",15000u);
+                        Game1.player.mailReceived.Add("ccBoilerRoom");
+                        break;
+                    case 18: Require(MasteryTrackerMenu.getCurrentMasteryLevel()>0);File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
                 }
             }
             catch(Exception ex){File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),ex.ToString());Game1.game1.Exit();}

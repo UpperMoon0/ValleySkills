@@ -1,10 +1,10 @@
 # Valley Skills
 
-Valley Skills adds paged progression to the existing inventory Skills tab in Stardew Valley 1.6.15 with SMAPI 4.5.2. The framework stays out of the way until a provider registers a skill. It only replaces the unmodified SkillsPage type. There is no separate launch screen.
+Valley Skills replaces the entire inventory Skills page inside the existing game menu in Stardew Valley 1.6.15 with SMAPI 4.5.2. The framework stays out of the way until a provider registers a skill. It only replaces the unmodified SkillsPage type. There is no separate launch screen.
 
 ## Inventory controls
 
-Open the portrait tab. The vanilla portrait, wallet and mastery area stay in place. Click a skill name to expand or collapse the row, or select an individual segment to inspect a level. Hover a row for XP and profession bonuses. A scrollbar appears when the list exceeds six rows or the expanded panel needs more room. Use the wheel, arrows, track or draggable thumb. Scrolling a selected skill out of view closes its details.
+Open the portrait tab. The page draws the farmer portrait, town progress, Mastery and seasonal artwork with the game’s sprites. Each row shows ten levels at a time and the number on the right is the full rank. Click a skill name to expand or collapse the row, or select an individual segment to inspect a level. Hover a row for XP and profession bonuses. A scrollbar appears when the list exceeds five rows or the expanded panel needs more room. Use the wheel, arrows, track or draggable thumb. Scrolling a selected skill out of view closes its details.
 
 Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Select a profession twice to confirm. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
 
