@@ -129,7 +129,7 @@ internal sealed partial class Journal
                 AddItem(reward.Icon??s.Data.Icon,name,reward.Description,"Profession",id==pick,pick==null?id:null);
             if(reward.Recipe is string recipe && CraftingRecipe.craftingRecipes.ContainsKey(recipe)) AddRecipe(recipe,false);
             else if(reward.Choices.Count==0) AddItem(string.IsNullOrWhiteSpace(reward.Icon)?s.Data.Icon:reward.Icon,
-                RewardName(s,at,reward),reward.Description);
+                reward.Name,reward.Description);
             foreach(var extra in reward.Extras) AddItem(extra.Icon,extra.Name,extra.Description);
         }
         foreach(var group in entries.GroupBy(e=>e.Group).OrderBy(g=>g.Key=="Profession"?0:g.Key=="Stats"?1:2))

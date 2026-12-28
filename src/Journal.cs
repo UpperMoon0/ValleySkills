@@ -208,7 +208,7 @@ internal sealed partial class Journal : IClickableMenu
     }
     private string RewardName(Skill s,int n,Reward? r)
     {
-        if(s.Index>=0 && n is 5 or 10)
+        if(r==null && s.Index>=0 && n is 5 or 10)
         {
             int p=Game1.player.getProfessionForSkill(s.Index,n);
             if(p>=0) return LevelUpMenu.getProfessionTitleFromNumber(p);
