@@ -72,12 +72,16 @@ internal sealed partial class Journal : IClickableMenu
         if(rank==s.Cap) return "Max level";
         return $"Level {rank+1}   {s.Progress(rank+1,mod.Experience(s)).Label}";
     }
+    // getEffectiveSkillLevel subtracts levels awaiting the overnight menu and omits food buffs.
+    private static int TemporaryLevels(Skill s) => s.Index<0 ? 0 :
+        Game1.player.GetSkillLevel(s.Index)-Game1.player.GetUnmodifiedSkillLevel(s.Index);
+
     private string Bonuses(Skill s)
     {
         var list=new List<string>();
         if(s.Index>=0)
         {
-            int buff=Game1.player.getEffectiveSkillLevel(s.Index)-Game1.player.GetUnmodifiedSkillLevel(s.Index);
+            int buff=TemporaryLevels(s);
             if(buff!=0) list.Add($"Temporary level {buff:+0;-0}");
             foreach(int level in new[]{5,10})
             {
@@ -196,14 +200,14 @@ internal sealed partial class Journal : IClickableMenu
             }
             xx+=cell;
         }
-        bool buff=s.Index>=0 && Game1.player.getEffectiveSkillLevel(s.Index)>Game1.player.GetUnmodifiedSkillLevel(s.Index);
+        bool buff=TemporaryLevels(s)>0;
         if(rank<100)
         {
             var pos=new Vector2(x0+597,y0+y+34);
             NumberSprite.draw(rank,b,pos+new Vector2(-3,4),Color.Black*.32f,1,.85f,1,0,0);
             NumberSprite.draw(rank,b,pos,buff?Color.LightGreen:Color.White,1,.87f,1,0,0);
         }
-        else Text(rank.ToString(),554,y+34,62,Ink,1,true);
+        else Text(rank.ToString(),554,y+34,62,buff?Green:Ink,1,true);
         Hit(4,y,w-4,Row,()=>{if(open) Collapse();else Select(i);});
     }
     private string RewardName(Skill s,int n,Reward? r)

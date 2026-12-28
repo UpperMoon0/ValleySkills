@@ -78,6 +78,18 @@ public sealed class Checks : Mod
                 switch(step++)
                 {
                     case 0:
+                        var miningRow=Field<System.Collections.IList>("rows")[1];
+                        string Bonuses()=>(string)page.GetType().GetMethod("Bonuses",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(page,new[]{miningRow})!;
+                        var farmer=Game1.player;
+                        farmer.newLevels.Add(new Point(3,10));
+                        Require(!Bonuses().Contains("Temporary level"));
+                        var effects=new StardewValley.Buffs.BuffEffects();
+                        effects.MiningLevel.Value=2;
+                        farmer.applyBuff(new Buff("ValleySkillsChecks",duration:10000,effects:effects));
+                        Require(Bonuses().Contains("Temporary level +2") && farmer.miningLevel.Value==10);
+                        farmer.buffs.Remove("ValleySkillsChecks");
+                        farmer.newLevels.Remove(new Point(3,10));
+                        Require(!Bonuses().Contains("Temporary level"));
                         // Sample the interior above the old stripe for all ten slots.
                         int x=Field<int>("x0")+174;
                         for(int j=0;j<10;j++)
