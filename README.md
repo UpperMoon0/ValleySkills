@@ -14,7 +14,7 @@ Select a level for its bonuses, crafting and cooking recipes, and profession. Ho
 
 ## Field notes
 
-Select a skill and click **Notes** to browse its illustrated guides. The button appears when the first entry becomes available. Press N or controller Y on the expanded row to open it and again to return. Browse with the wheel or up and down. Left and right step through a diagram. Space or controller X pauses or resumes playback. Home replays it. Reading a diagram never spends materials or changes a map.
+Select a skill and click **Notes** to browse its illustrated guides. The button appears when the first entry becomes available. Press N or controller Y on the expanded row to open it and again to return. Browse with the wheel or up and down. Left and right step through a guide. Space or controller X pauses or resumes playback. Home replays it. Reading a guide never spends materials or changes a map.
 
 ## Building and installing
 
@@ -67,6 +67,8 @@ Call `RegisterFieldNotes` after registering the skill with a JSON array of entri
   ]
 }]
 ```
+
+For a screenshot, set `Scene` to the game content asset name returned by `Helper.ModContent.GetInternalAssetName(path).BaseName` and supply `Sprites: []`. The journal fits the image into 480 × 216 without stretching. Optional sprites provide a fallback.
 
 Sprites draw in order on an 8 by 5 grid starting at zero. A sprite uses a qualified Item ID or a game content Texture name with a horizontal Cell index and Pixels per square cell (default 16). Size is the displayed width in grid cells. Optional Motion values include bob, swing, pulse and wire. Wire connects points in draw order. A frame can include Before and After labels. Fault Lines provides a working example in UpperFaults.Notes.cs.
 

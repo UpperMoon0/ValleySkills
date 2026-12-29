@@ -5,9 +5,9 @@ using StardewValley;
 
 namespace ValleySkills;
 
-// Providers describe a diagram on an 8 by 5 grid. No provider callbacks or live world edits during playback.
+// Providers can supply a scene capture or an 8 by 5 sprite diagram. No provider callbacks or live world edits during playback.
 internal sealed record NoteSprite(string Item, int X, int Y, int Size = 1, string? Texture = null, int Cell = 0, int Pixels = 16, string? Motion = null);
-internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? Before = null, string? After = null);
+internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? Before = null, string? After = null, string? Scene = null);
 internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false)
 {
     internal string Key(string skill) => ModEntry.Prefix + "Notes/" + skill + "/" + Id;
@@ -52,6 +52,26 @@ internal sealed partial class Journal
 
     private void Diagram(NoteFrame scene)
     {
+        if (scene.Scene is string scenePath)
+        {
+            try
+            {
+                var texture = mod.Helper.GameContent.Load<Texture2D>(scenePath);
+                var bounds = Rect(135, 203, 480, 216);
+                float scale = Math.Min((float)bounds.Width / texture.Width, (float)bounds.Height / texture.Height);
+                int w = (int)(texture.Width * scale), h = (int)(texture.Height * scale);
+                b.Draw(texture, new Rectangle(bounds.Center.X - w / 2, bounds.Center.Y - h / 2, w, h), Color.White);
+                return;
+            }
+            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            {
+                if (scene.Sprites.Length == 0)
+                {
+                    Text("Scene unavailable", 135, 311, 480, White, 1, true);
+                    return;
+                }
+            }
+        }
         const int x = 231, y = 218, u = 36;
         if (scene.Before != null && scene.After != null)
         {
@@ -151,10 +171,11 @@ internal sealed partial class Journal
         Text(note.Title, 120, 87, 510, Green, 1, true, true);
         var wrapped = Game1.parseText(note.Text, Game1.smallFont, 492);
         float height = Game1.smallFont.MeasureString(wrapped).Y;
-        Text(wrapped, 129, 157, 492, Ink, Math.Min(1, 94 / Math.Max(height, 1)), true);
-        Box(129, 214, 492, 188, new Color(93, 58, 56), Brown);
+        Text(wrapped, 129, 151, 492, Ink, Math.Min(1, 86 / Math.Max(height, 1)), true);
+        bool photo = frames[frame].Scene != null;
+        Box(129, photo ? 199 : 214, 492, photo ? 224 : 188, new Color(93, 58, 56), Brown);
         Diagram(frames[frame]);
-        Text(frames[frame].Caption, 121, 425, 508, Green, 1, true);
+        Text(frames[frame].Caption, 121, photo ? 442 : 425, 508, Green, 1, true);
         Button("<", 132, 464, 40, 38, () => { paused = true; Advance(-1); });
         Button(paused ? "Play" : "Pause", 182, 464, 105, 38, TogglePlay);
         Text($"{frame + 1} / {frames.Length}", 300, 483, 120, Brown, 1, true);
