@@ -1,0 +1,177 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using StardewValley;
+
+namespace ValleySkills;
+
+// Providers describe a diagram on an 8 by 5 grid. No provider callbacks or live world edits during playback.
+internal sealed record NoteSprite(string Item, int X, int Y, int Size = 1, string? Texture = null, int Cell = 0, int Pixels = 16, string? Motion = null);
+internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? Before = null, string? After = null);
+internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false)
+{
+    internal string Key(string skill) => ModEntry.Prefix + "Notes/" + skill + "/" + Id;
+    internal bool Visible(string skill, int rank) => Level <= rank && (!Hidden || Game1.player.modData.ContainsKey(Key(skill)));
+}
+
+internal sealed partial class Journal
+{
+    private FieldNote[]? pages;
+    private int noteIndex, frame;
+    private bool paused;
+    private double nextFrame;
+    private static double Clock => Game1.currentGameTime.TotalGameTime.TotalMilliseconds;
+    private FieldNote[] VisibleNotes(Skill s) => mod.Notes.TryGetValue(s.Data.Id, out var entries)
+        ? entries.Where(n => n.Visible(s.Data.Id, Rank(s))).ToArray() : Array.Empty<FieldNote>();
+
+    private void OpenNotes()
+    {
+        if (expanded < 0) return;
+        var visible = VisibleNotes(rows[expanded]);
+        if (visible.Length == 0) return;
+        pages = visible;
+        grab = innerGrab = null; entering = false; pending = null;
+        ChangeNote(Math.Max(0, Array.FindIndex(visible, n => n.Level == at)));
+        hits.Clear();
+    }
+
+    private void ChangeNote(int index)
+    {
+        noteIndex = Math.Clamp(index, 0, pages!.Length - 1);
+        frame = 0; paused = false; nextFrame = Clock + 2600;
+    }
+    private void BackToSkills() { pages = null; hits.Clear(); }
+    private void Advance(int amount)
+    {
+        int count = pages![noteIndex].Frames.Length;
+        frame = (frame + amount + count) % count;
+        nextFrame = Clock + 2600;
+    }
+    private void TogglePlay() { paused = !paused; nextFrame = Clock + 2600; }
+    private float Phase => paused ? 1f : Math.Clamp(1f - (float)(nextFrame - Clock) / 2600f, 0f, 1f);
+
+    private void Diagram(NoteFrame scene)
+    {
+        const int x = 231, y = 218, u = 36;
+        if (scene.Before != null && scene.After != null)
+        {
+            Text("Before", 140, 273, 123, Pale, .9f, true);
+            Text(scene.Before, 140, 315, 123, White, 1, true, true);
+            Text("After", 485, 273, 123, Pale, .9f, true);
+            Text(scene.After, 485, 315, 123, new Color(147, 244, 199), 1, true, true);
+        }
+        Point? prior = null;
+        foreach (var sprite in scene.Sprites)
+        {
+            if (sprite.Motion == "wire")
+            {
+                var end = new Point(x + sprite.X * u + 18, y + sprite.Y * u + 26);
+                if (prior is Point from)
+                {
+                    for (int j = 0; j <= 12; j++)
+                    {
+                        int dx = from.X + (end.X - from.X) * j / 12;
+                        int dy = from.Y + (end.Y - from.Y) * j / 12;
+                        Fill(dx - 2, dy - 2, 6, 7, Ink);
+                        Fill(dx - 1, dy - 1, 4, 4, Gold);
+                    }
+                }
+                prior = end;
+            }
+            DrawNoteSprite(sprite, x, y, u);
+        }
+        var path = scene.Sprites.Where(s => s.Motion == "wire").ToArray();
+        if (path.Length > 1)
+        {
+            float t = Phase * (path.Length - 1);
+            int i = Math.Min((int)t, path.Length - 2);
+            int dx = x + 18 + (int)(u * MathHelper.Lerp(path[i].X, path[i + 1].X, t - i));
+            int dy = y + 26 + (int)(u * MathHelper.Lerp(path[i].Y, path[i + 1].Y, t - i));
+            Fill(dx - 5, dy - 1, 11, 3, White);
+            Fill(dx - 1, dy - 5, 3, 11, White);
+        }
+    }
+    private void DrawNoteSprite(NoteSprite sprite, int x, int y, int unit)
+    {
+        var box = Rect(x + sprite.X * unit, y + sprite.Y * unit, sprite.Size * unit, sprite.Size * unit);
+        float pulse = paused ? 0 : MathF.Sin(Phase * MathF.PI * 4);
+        if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
+        if (sprite.Texture is string path)
+        {
+            Texture2D texture;
+            try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
+            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            {
+                Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
+                return;
+            }
+            int size = sprite.Pixels;
+            if (sprite.Cell < texture.Width / size && size <= texture.Height)
+            {
+                var src = new Rectangle(sprite.Cell * size, 0, size, size);
+                if (sprite.Motion == "swing")
+                {
+                    box.X += box.Width / 2; box.Y += box.Height / 2 + (int)(pulse * 5);
+                    b.Draw(texture, box, src, Color.White, pulse * .58f, new Vector2(size / 2f), SpriteEffects.None, 0);
+                }
+                else b.Draw(texture, box, src, sprite.Motion == "pulse" ? Color.White * (.82f + pulse * .18f) : Color.White);
+            }
+        }
+        else
+        {
+            var item = ItemRegistry.GetDataOrErrorItem(sprite.Item);
+            b.Draw(item.GetTexture(), box, item.GetSourceRect(), Color.White);
+        }
+    }
+    private void DrawNotes()
+    {
+        const int left = -148, listWidth = 245, top = 62, spacing = 48, capacity = 9;
+        var entries = pages!;
+        var note = entries[noteIndex];
+        var frames = note.Frames;
+        if (!paused && Clock >= nextFrame) Advance(1);
+        thumb = bar = Rectangle.Empty;
+        Button("<", left, 10, 40, 38, BackToSkills);
+        Text(rows[expanded].Data.Name + "  /  Field notes", left + 56, 29, 455, Ink, 1, false, true);
+        Text($"{noteIndex + 1} / {entries.Length}", 486, 29, 144, Brown, 1, true);
+        Fill(left, 54, 790, 2, Edge);
+        int start = Math.Clamp(noteIndex - capacity / 2, 0, Math.Max(0, entries.Length - capacity));
+        for (int j = start; j < Math.Min(start + capacity, entries.Length); j++)
+        {
+            int index = j, y = top + (j - start) * spacing;
+            bool hover = Hit(left, y, listWidth, spacing - 2, () => ChangeNote(index));
+            if (j == noteIndex || hover) Box(left, y, listWidth, spacing - 2, j == noteIndex ? Green : White, Edge);
+            DrawNoteSprite(new NoteSprite(entries[j].Icon, 0, 0), left + 6, y + 6, 32);
+            Text(entries[j].Title, left + 45, y + 23, listWidth - 55, j == noteIndex ? White : Ink, .94f);
+        }
+        Button("up", left, 498, 42, 30, () => ChangeNote(noteIndex - 1), false, noteIndex > 0);
+        Text("Browse", left + 48, 513, 145, Brown, .85f, true);
+        Button("down", left + listWidth - 42, 498, 42, 30, () => ChangeNote(noteIndex + 1), false, noteIndex < entries.Length - 1);
+        Box(108, 62, 534, 466, Pale, Edge);
+        Text(note.Title, 120, 87, 510, Green, 1, true, true);
+        var wrapped = Game1.parseText(note.Text, Game1.smallFont, 492);
+        float height = Game1.smallFont.MeasureString(wrapped).Y;
+        Text(wrapped, 129, 157, 492, Ink, Math.Min(1, 94 / Math.Max(height, 1)), true);
+        Box(129, 214, 492, 188, new Color(93, 58, 56), Brown);
+        Diagram(frames[frame]);
+        Text(frames[frame].Caption, 121, 425, 508, Green, 1, true);
+        Button("<", 132, 464, 40, 38, () => { paused = true; Advance(-1); });
+        Button(paused ? "Play" : "Pause", 182, 464, 105, 38, TogglePlay);
+        Text($"{frame + 1} / {frames.Length}", 300, 483, 120, Brown, 1, true);
+        Button("Replay", 435, 464, 124, 38, () => ChangeNote(noteIndex));
+        Button(">", 569, 464, 40, 38, () => { paused = true; Advance(1); });
+    }
+    private void NoteKey(Keys key)
+    {
+        switch (key)
+        {
+            case Keys.Up: ChangeNote(noteIndex - 1); break;
+            case Keys.Down: ChangeNote(noteIndex + 1); break;
+            case Keys.Left: paused = true; Advance(-1); break;
+            case Keys.Right: paused = true; Advance(1); break;
+            case Keys.Space: case Keys.Enter: TogglePlay(); break;
+            case Keys.Home: ChangeNote(noteIndex); break;
+            case Keys.N: case Keys.Back: case Keys.Escape: BackToSkills(); break;
+        }
+    }
+}

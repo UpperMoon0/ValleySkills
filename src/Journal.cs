@@ -142,6 +142,7 @@ internal sealed partial class Journal : IClickableMenu
         if(Game1.activeClickableMenu is not GameMenu menu) return;
         x0=menu.xPositionOnScreen+184;
         y0=menu.yPositionOnScreen+100;
+        if(pages!=null){DrawNotes();return;}
         DrawFarmer();
         DrawMilestones();
         int y=10;
@@ -237,18 +238,26 @@ internal sealed partial class Journal : IClickableMenu
         },entering);
         if(Rect(49,y+7,137,32).Contains(Game1.getMouseX(),Game1.getMouseY())) hint="Type a level and press Enter";
         Button(">",191,y+7,32,32,()=>Go((long)end+1),false,end<s.Cap);
-        Button("Current",229,y+7,90,32,()=>Go(Rank(s)));
-        Text($"Level {at}",330,y+17,98,Ink,.9f,true);
+        bool hasNotes=VisibleNotes(s).Length>0;
+        Button("Current",229,y+7,hasNotes?78:90,32,()=>Go(Rank(s)));
+        if(hasNotes)
+        {
+            Button("Notes",311,y+7,72,32,OpenNotes);
+            if(Over(311,y+7,72,32)) hint="Field notes (N)  /  Controller Y";
+        }
+        Text($"Level {at}",hasNotes?389:330,y+17,hasNotes?72:98,Ink,.9f,true);
         long xp=mod.Experience(s);
         var progress=s.Progress(at,xp);
         string label=s.ProgressLabel(at,xp,reveal);
-        Text(label,433,y+17,w-446,Green,.85f,true);
-        if(label!=progress.Label && Rect(330,y+4,w-338,36).Contains(Game1.getMouseX(),Game1.getMouseY()))
+        int xpX=hasNotes?465:433;
+        Text(label,xpX,y+17,w-xpX-13,Green,.85f,true);
+        if(label!=progress.Label && Rect(hasNotes?389:330,y+4,w-(hasNotes?397:338),36).Contains(Game1.getMouseX(),Game1.getMouseY()))
             hint=$"Level {at}  /  {progress.Label}\n{label}";
-        int span=w-349;
-        Fill(334,y+30,span,8,Edge);
+        int barX=hasNotes?389:334;
+        int span=w-barX-15;
+        Fill(barX,y+30,span,8,Edge);
         int pixels=(int)((span-2)*progress.Fraction);
-        if(pixels>0) Fill(335,y+31,pixels,6,Green);
+        if(pixels>0) Fill(barX+1,y+31,pixels,6,Green);
         var r=s.Data.Rewards.GetValueOrDefault(at);
         bool locked=at>rank;
         if(locked&&!reveal)
@@ -312,6 +321,7 @@ internal sealed partial class Journal : IClickableMenu
     public override void receiveScrollWheelAction(int direction)
     {
         int sign=direction>0?-1:1;
+        if(pages!=null){ChangeNote(noteIndex+sign);return;}
         if(expanded>=0 && InnerLimit>0 && details.Contains(Game1.getMouseX(),Game1.getMouseY()))
             unlockOffset=Math.Clamp(unlockOffset+sign,0,InnerLimit);
         else if(expanded>=0 && levelY is int y && Rect(174,y,380,Row).Contains(Game1.getMouseX(),Game1.getMouseY()))
@@ -326,6 +336,7 @@ internal sealed partial class Journal : IClickableMenu
     }
     public override void receiveKeyPress(Keys key)
     {
+        if(pages!=null){NoteKey(key);return;}
         if(entering)
         {
             if(key==Keys.Enter) Submit();
@@ -337,6 +348,7 @@ internal sealed partial class Journal : IClickableMenu
         }
         switch(key)
         {
+            case Keys.N: OpenNotes();break;
             case Keys.Left: Go(at-1);break;
             case Keys.Right: Go((long)at+1);break;
             case Keys.Up: Move(-1);break;
@@ -347,6 +359,15 @@ internal sealed partial class Journal : IClickableMenu
     }
     public override void receiveGamePadButton(Buttons button)
     {
+        if(pages!=null)
+        {
+            NoteKey(button switch {
+                Buttons.DPadLeft=>Keys.Left,Buttons.DPadRight=>Keys.Right,
+                Buttons.DPadUp=>Keys.Up,Buttons.DPadDown=>Keys.Down,
+                Buttons.X=>Keys.Space,Buttons.Y=>Keys.Back,Buttons.B=>Keys.Back,
+                _=>Keys.None});
+            return;
+        }
         switch(button)
         {
             case Buttons.DPadLeft: Go(at-1);break;
@@ -354,7 +375,7 @@ internal sealed partial class Journal : IClickableMenu
             case Buttons.DPadUp: Move(-1);break;
             case Buttons.DPadDown: Move(1);break;
             case Buttons.X: if(expanded>=0) Collapse();else Select(focus);break;
-            case Buttons.Y: if(expanded>=0) Go(Rank(rows[expanded]));break;
+            case Buttons.Y: if(expanded>=0){if(VisibleNotes(rows[expanded]).Length>0) OpenNotes();else Go(Rank(rows[expanded]));}break;
             default: base.receiveGamePadButton(button);break;
         }
     }
