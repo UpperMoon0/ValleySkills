@@ -8,7 +8,8 @@ namespace ValleySkills;
 // Providers can supply a scene capture or an 8 by 5 sprite diagram. No provider callbacks or live world edits during playback.
 internal sealed record NoteSprite(string Item, int X, int Y, int Size = 1, string? Texture = null, int Cell = 0, int Pixels = 16, string? Motion = null);
 internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? Before = null, string? After = null, string? Scene = null);
-internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false)
+internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false,
+    string? IconTexture = null, int IconCell = 0)
 {
     internal string Key(string skill) => ModEntry.Prefix + "Notes/" + skill + "/" + Id;
     internal bool Visible(string skill, int rank) => Level <= rank && (!Hidden || Game1.player.modData.ContainsKey(Key(skill)));
@@ -122,11 +123,20 @@ internal sealed partial class Journal
             try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
             catch (Microsoft.Xna.Framework.Content.ContentLoadException)
             {
-                Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
+                if (!string.IsNullOrWhiteSpace(sprite.Item))
+                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit);
+                else
+                    Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
                 return;
             }
             int size = sprite.Pixels;
-            if (sprite.Cell < texture.Width / size && size <= texture.Height)
+            if (sprite.Cell >= texture.Width / size || size > texture.Height)
+            {
+                if (!string.IsNullOrWhiteSpace(sprite.Item))
+                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit);
+                return;
+            }
+            else
             {
                 var src = new Rectangle(sprite.Cell * size, 0, size, size);
                 if (sprite.Motion == "swing")
@@ -161,7 +171,8 @@ internal sealed partial class Journal
             int index = j, y = top + (j - start) * spacing;
             bool hover = Hit(left, y, listWidth, spacing - 2, () => ChangeNote(index));
             if (j == noteIndex || hover) Box(left, y, listWidth, spacing - 2, j == noteIndex ? Green : White, Edge);
-            DrawNoteSprite(new NoteSprite(entries[j].Icon, 0, 0), left + 6, y + 6, 32);
+            DrawNoteSprite(new NoteSprite(entries[j].Icon, 0, 0, Texture: entries[j].IconTexture, Cell: entries[j].IconCell),
+                left + 6, y + 7, 32);
             Text(entries[j].Title, left + 45, y + 23, listWidth - 55, j == noteIndex ? White : Ink, .94f);
         }
         Button("up", left, 498, 42, 30, () => ChangeNote(noteIndex - 1), false, noteIndex > 0);

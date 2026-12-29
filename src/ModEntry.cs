@@ -108,6 +108,7 @@ public sealed class SkillsApi
         {
             if(n==null || string.IsNullOrWhiteSpace(n.Id) || n.Id.Contains('/') || !ids.Add(n.Id)
                 || string.IsNullOrWhiteSpace(n.Title) || string.IsNullOrWhiteSpace(n.Icon)
+                || n.IconCell<0 || (n.IconTexture!=null && string.IsNullOrWhiteSpace(n.IconTexture))
                 || n.Level<1 || n.Level>skill.Cap || string.IsNullOrWhiteSpace(n.Text)
                 || n.Frames is not {Length:>0} || n.Frames.Any(f=>f==null || string.IsNullOrWhiteSpace(f.Caption)
                 || f.Sprites==null || f.Sprites.Any(s=>s==null || s.X<0 || s.Y<0 || s.Size is <1 or >5 ||
