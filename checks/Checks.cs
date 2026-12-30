@@ -114,7 +114,10 @@ public sealed class Checks : Mod
                             Require(Pixel(3)==(j<7?new Color(42,184,104):gold));
                             x+=j%5==4?52:34;
                         }
-                        Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
+                        Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);
+                        Require(!(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,new object[]{SButton.ControllerA})!);
+                        Click(95,88);break;
                     case 1: CheckBar(261); Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
                     case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
                     case 3:
@@ -292,6 +295,28 @@ public sealed class Checks : Mod
                         }
                         // Exercise the full width of the diagram beside both captions.
                         var api=Field<Mod>("mod").GetApi()!;
+                        object? Call(string name,params object[] args)=>api.GetType().GetMethod(name)!.Invoke(api,args);
+                        Require((long)Call("GetExperience","Valley.Geology")! == 4640 &&
+                            (int)Call("GetLevel","Valley.Geology")! == 4);
+                        Require(!(bool)Call("AddExperience","Valley.Geology",0)! && !(bool)Call("AddExperience","Mining",100)!);
+                        var hiddenJson=System.Text.Json.JsonSerializer.Serialize(new[]{new {
+                            Id="hidden-test",Title="Hidden lesson",Icon="(O)390",Level=5,Hidden=true,Text="Hidden until rank 5",
+                            Frames=new[]{new {Caption="Find a stone",Sprites=new[]{new {Item="(O)390",X=0,Y=0}}}}
+                        }});
+                        Call("RegisterFieldNotes","Valley.Geology",hiddenJson);
+                        Require((bool)Call("DiscoverFieldNote","Valley.Geology","hidden-test")! &&
+                            !(bool)Call("DiscoverFieldNote","Valley.Geology","hidden-test")! &&
+                            !(bool)Call("DiscoverFieldNote","Valley.Geology","missing")!);
+                        const string geo="NsTut.ValleySkills/Valley.Geology", hidden="NsTut.ValleySkills/Notes/Valley.Geology/hidden-test",
+                            notice="NsTut.ValleySkills/PendingNotes/Valley.Geology/hidden-test";
+                        Require(Game1.player.modData[hidden]=="1" && Game1.player.modData[notice]=="1");
+                        Require((bool)Call("AddExperience","Valley.Geology",360)! &&
+                            (int)Call("GetLevel","Valley.Geology")! == 5 && Game1.player.modData[geo]=="5000");
+                        var other=new Farmer();
+                        {
+                            Require(!other.modData.ContainsKey(geo) && !other.modData.ContainsKey(hidden) &&
+                                !other.modData.ContainsKey(notice));
+                        }
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
                             new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
                                 Frames=new[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",

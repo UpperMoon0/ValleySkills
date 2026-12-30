@@ -392,7 +392,7 @@ internal sealed partial class Journal : IClickableMenu
             case Buttons.DPadRight: Go((long)at+1);break;
             case Buttons.DPadUp: Move(-1);break;
             case Buttons.DPadDown: Move(1);break;
-            case Buttons.A: if(expanded<0) Select(focus);else BeginOrConfirmChoice();break;
+            case Buttons.A: if(expanded>=0) BeginOrConfirmChoice();break;
             case Buttons.X: if(expanded>=0) Collapse();else Select(focus);break;
             case Buttons.Y: if(expanded>=0){if(HasNotes(rows[expanded])) OpenNotes();else Go(Rank(rows[expanded]));}break;
             default: base.receiveGamePadButton(button);break;
