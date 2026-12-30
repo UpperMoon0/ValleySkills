@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using StardewValley;
+using StardewValley.Menus;
 
 namespace ValleySkills;
 
@@ -48,6 +49,14 @@ internal sealed partial class Journal
         frame = 0; paused = pages[noteIndex].Locked; nextFrame = Clock + 2600;
     }
     private void BackToSkills() { pages = null; hits.Clear(); }
+    internal static bool TryLeaveNotes()
+    {
+        if (Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu() != null ||
+            menu.GetCurrentPage() is not Journal journal || journal.pages == null)
+            return false;
+        journal.BackToSkills();
+        return true;
+    }
     private void Advance(int amount)
     {
         int count = pages![noteIndex].Frames.Length;
@@ -83,10 +92,11 @@ internal sealed partial class Journal
         const int x = 231, y = 218, u = 36;
         if (scene.Before != null && scene.After != null)
         {
-            Text("Before", 140, 273, 123, Pale, .9f, true);
-            Text(scene.Before, 140, 315, 123, White, 1, true, true);
-            Text("After", 485, 273, 123, Pale, .9f, true);
-            Text(scene.After, 485, 315, 123, new Color(147, 244, 199), 1, true, true);
+            const int left = 137, right = x + 8 * u + 6, gutter = x - left - 6;
+            Text("Before", left, 273, gutter, Pale, .9f, true);
+            Text(scene.Before, left, 315, gutter, White, 1, true, true);
+            Text("After", right, 273, gutter, Pale, .9f, true);
+            Text(scene.After, right, 315, gutter, new Color(147, 244, 199), 1, true, true);
         }
         Point? prior = null;
         foreach (var sprite in scene.Sprites)
@@ -149,8 +159,11 @@ internal sealed partial class Journal
                 var src = new Rectangle(sprite.Cell * size, 0, size, size);
                 if (sprite.Motion == "swing")
                 {
-                    box.X += box.Width / 2; box.Y += box.Height / 2 + (int)(pulse * 5);
-                    b.Draw(texture, box, src, Color.White, pulse * .58f, new Vector2(size / 2f), SpriteEffects.None, 0);
+                    float angle = pulse * .58f;
+                    // A rotated square stays inside its cells at every angle.
+                    int extent = (int)(box.Width / MathF.Sqrt(2));
+                    box = new Rectangle(box.Center.X, box.Center.Y, extent, extent);
+                    b.Draw(texture, box, src, Color.White, angle, new Vector2(size / 2f), SpriteEffects.None, 0);
                 }
                 else b.Draw(texture, box, src, sprite.Motion == "pulse" ? Color.White * (.82f + pulse * .18f) : tint);
             }

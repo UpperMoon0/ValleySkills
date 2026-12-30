@@ -242,6 +242,32 @@ public sealed class Checks : Mod
                             }
                             catch(ArgumentException){}
                         }
+                        // Exercise the full width of the diagram beside both captions.
+                        var api=Field<Mod>("mod").GetApi()!;
+                        var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
+                            new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
+                                Frames=new[]{new {Caption="Compare", Before="Before 123", After="After 456",
+                                    Sprites=new[]{new {Item="(O)390",X=0,Y=2},new {Item="(O)390",X=7,Y=2}} }}
+                            }
+                        });
+                        api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});
+                        gm.receiveKeyPress(Keys.N);
+                        Require(Field<Array>("pages").Length==1 && gm.readyToClose());
+                        break;
+                    case 31:
+                        bool LeaveNotes() => (bool)page.GetType().GetMethod("TryLeaveNotes",
+                            BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,null)!;
+                        // Simulate SMAPI suppressing Escape before GameMenu can close itself.
+                        void Escape() { if(!LeaveNotes()) gm.receiveKeyPress(Keys.Escape); }
+                        Escape();
+                        Require(Game1.activeClickableMenu==gm && Field<Array?>("pages")==null &&
+                            Field<int>("expanded")==1);
+                        gm.receiveKeyPress(Keys.N);
+                        Require(Field<Array>("pages").Length==1);
+                        gm.changeTab(GameMenu.inventoryTab);
+                        Require(!LeaveNotes());
+                        gm.changeTab(GameMenu.skillsTab);
+                        Require(LeaveNotes() && !LeaveNotes());
                         File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS");Game1.game1.Exit();break;
                 }
             }

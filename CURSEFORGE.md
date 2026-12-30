@@ -18,6 +18,12 @@ Scroll over the level markers to browse ten levels at a time. Select **Current**
 
 Future rewards stay hidden by default. To preview them, set **ShowLockedRewards** to **true** in config.json.
 
+## Field Notes
+
+Expand a skill and select **Notes**, press **N** or use controller **Y**. The button appears when an installed mod supplies a guide. Discoveries belong to each farmer. A message tells you when a new page is ready to read.
+
+Browse with the wheel or the up and down arrows. Use left and right to step through an example, Space to pause and Home to replay. Locked pages hide their text and pictures until you meet their requirements.
+
 ## For mod authors
 
 Extend an existing skill or register a new one with its own XP curve and rewards. The [author guide and examples](https://github.com/UpperMoon0/ValleySkills#registering-skills) explain how to get started.

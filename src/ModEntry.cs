@@ -42,6 +42,12 @@ public sealed class ModEntry : Mod
             int i=menu.pages.FindIndex(p=>p.GetType()==typeof(SkillsPage));
             if(i>=0) menu.pages[i]=new Journal(this,menu);
         };
+        // GameMenu closes itself on Escape before forwarding keys to its page.
+        // Consume only that one key, leaving the close button and tab changes usable.
+        helper.Events.Input.ButtonPressed += (_,e)=>{
+            if(e.Button==SButton.Escape && !helper.Input.IsSuppressed(e.Button) && Journal.TryLeaveNotes())
+                helper.Input.Suppress(e.Button);
+        };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_,_)=>{
             if(!Context.IsWorldReady || !Active) return;
             foreach(var skill in Skills)
