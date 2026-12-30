@@ -318,9 +318,9 @@ public sealed class Checks : Mod
                                 !other.modData.ContainsKey(notice));
                         }
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
-                            new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
+                            new { Id="test", Title="Diagram", Icon="(O)390", IconTexture=" ", Level=1, Text="Edge cells",
                                 Frames=new[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",
-                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing"},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse"}} }}
+                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing",Cell=0},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse",Cell=0},new {Item="",Texture="Maps/springobjects",X=3,Y=1,Motion="",Cell=int.MaxValue},new {Item="",Texture="Mods/ValleySkillsChecks/Missing",X=4,Y=1,Motion="",Cell=0}} }}
                             }
                         });
                         api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});
@@ -335,6 +335,11 @@ public sealed class Checks : Mod
                         Require(Field<Array>("pages").Length==1 && gm.readyToClose());
                         break;
                     case 31:
+                        // Both missing textures and out-of-sheet cells render the same question mark.
+                        int xNote=Field<int>("x0")+231,yNote=Field<int>("y0")+218;
+                        Color[] CellPixels(int cx)=>Enumerable.Range(0,36).SelectMany(dy=>buffer.Skip((yNote+36+dy)*w+xNote+cx*36).Take(36)).ToArray();
+                        var invalidCell=CellPixels(3);var missingTexture=CellPixels(4);
+                        Require(invalidCell.SequenceEqual(missingTexture) && invalidCell.Distinct().Count()>1);
                         bool LeaveNotes() => (bool)page.GetType().GetMethod("TryLeaveNotes",
                             BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,null)!;
                         // Simulate SMAPI suppressing Escape before GameMenu can close itself.

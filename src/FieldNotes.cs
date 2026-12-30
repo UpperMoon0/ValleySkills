@@ -161,6 +161,13 @@ internal sealed partial class Journal
         var box = Rect(x + sprite.X * unit, y + sprite.Y * unit, sprite.Size * unit, sprite.Size * unit);
         float pulse = paused ? 0 : MathF.Sin(Phase * MathF.PI * 4);
         if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
+        void Fallback()
+        {
+            if (!string.IsNullOrWhiteSpace(sprite.Item))
+                DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
+            else
+                Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, sprite.Size*unit, White, 1, true);
+        }
         Texture2D texture;
         Rectangle src;
         if (sprite.Texture is string path && !string.IsNullOrWhiteSpace(path))
@@ -168,17 +175,13 @@ internal sealed partial class Journal
             try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
             catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
-                if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
-                else
-                    Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
+                Fallback();
                 return;
             }
             int size = sprite.Pixels;
             if (sprite.Cell >= texture.Width / size || size > texture.Height)
             {
-                if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
+                Fallback();
                 return;
             }
             src = new Rectangle(sprite.Cell * size, 0, size, size);
