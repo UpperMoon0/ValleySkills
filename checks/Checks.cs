@@ -280,6 +280,14 @@ public sealed class Checks : Mod
                             Id="Powers",Name="Powers",BaseXp=1,Growth=2,MaxLevel=0},"test");
                         Require(powers.Threshold(54)==18_014_398_509_481_983L && powers.Level(18_014_398_509_481_983L)==54);
                         Require(powers.Threshold(62)==4_611_686_018_427_387_903L && powers.Threshold(63)==long.MaxValue);
+                        var fractional=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Fractional",Name="Fractional",BaseXp=1,Growth=1.5,MaxLevel=0},"test");
+                        Require(fractional.Threshold(2)==2 && fractional.Threshold(3)==5);
+                        Require(fractional.Threshold(84)==1_237_929_055_314_007L &&
+                            fractional.Level(1_237_929_055_314_007L)==84 && fractional.Level(1_237_929_055_314_006L)==83);
+                        var fractional2=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Fractional",Name="Fractional",BaseXp=1,Growth=2.5,MaxLevel=0},"test");
+                        Require(fractional2.Threshold(40)==5_514_537_417_020_184L);
                         var gentle=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0},"test");
                         Require(gentle.Threshold(3)==300 && gentle.Level(299)==2 && gentle.Level(300)==3);

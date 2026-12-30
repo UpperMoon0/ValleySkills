@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace ValleySkills;
 
 public sealed class Unlock
@@ -114,32 +116,59 @@ internal sealed class Skill
             long g=growth>=long.MaxValue ? long.MaxValue : (long)growth;
             return Multiply(Multiply(IntegerSeries(g,skip).Power,IntegerSeries(g,count).Sum),Data.BaseXp);
         }
-        // Build the geometric series without subtracting nearly equal numbers.
-        // Squaring a block (power, sum) gives (power², sum*(1+power)).
-        // This keeps the calculation bounded even for int.MaxValue levels.
-        double Sum(int n)
-        {
-            double sum=0, factor=1, blockSum=1, blockPower=growth;
-            while(n>0)
-            {
-                if((n&1)!=0)
-                {
-                    sum+=factor*blockSum;
-                    factor*=blockPower;
-                }
-                n>>=1;
-                if(n==0) break;
-                blockSum*=1+blockPower;
-                blockPower*=blockPower;
-            }
-            return sum*Data.BaseXp;
-        }
-        double end=Sum(skip+count);
-        double diff=end<long.MaxValue ? Math.Round(end)-Math.Round(Sum(skip)) :
-            Math.Round(Math.Pow(growth,skip)*Sum(count));
-        return diff>=long.MaxValue ? long.MaxValue : (long)diff;
+        return FractionalCost(growth,skip,count,Data.BaseXp);
     }
 
+    // A finite double >= 1 is a dyadic rational. Evaluate its geometric sum
+    // using enclosing fixed-point bounds, avoiding both cancellation and rounded
+    // integer boundaries. Operations are logarithmic in level; refine only if
+    // an interval straddles a nearest-even rounding boundary. The cap is larger
+    // than int.MaxValue * long.MaxValue, so reaching it proves the final cost
+    // alone exceeds any representable XP, even if all preceding costs were replaced.
+    private static long FractionalCost(double growth,int skip,int count,int baseXp)
+    {
+        long raw=BitConverter.DoubleToInt64Bits(growth);
+        long mantissa=(raw&((1L<<52)-1)) | (1L<<52);
+        int exponent=(int)((raw>>52)&0x7ff)-1023-52;
+        for(int bits=128;;bits=checked(bits*2))
+        {
+            BigInteger scale=BigInteger.One<<bits;
+            BigInteger cap=(BigInteger)long.MaxValue*((long)int.MaxValue+1)*scale;
+            BigInteger g=(BigInteger)mantissa<<(bits+exponent);
+            BigInteger Clamp(BigInteger value)=>BigInteger.Min(value,cap);
+            BigInteger Sum(int n,bool upper)
+            {
+                BigInteger Mul(BigInteger a,BigInteger b)=>Clamp((a*b+(upper?scale-1:BigInteger.Zero))>>bits);
+                BigInteger power=scale,sum=0,blockPower=g,blockSum=scale;
+                while(n>0)
+                {
+                    if((n&1)!=0)
+                    {
+                        sum=Clamp(sum+Mul(power,blockSum));
+                        power=Mul(power,blockPower);
+                    }
+                    n>>=1;
+                    if(n==0) break;
+                    blockSum=Mul(blockSum,Clamp(scale+blockPower));
+                    blockPower=Mul(blockPower,blockPower);
+                }
+                return Clamp(sum*baseXp);
+            }
+            BigInteger Rounded(BigInteger value)
+            {
+                BigInteger integer=value>>bits, fraction=value&(scale-1), half=scale>>1;
+                return fraction>half || (fraction==half && !integer.IsEven) ? integer+1 : integer;
+            }
+            BigInteger endLow=Sum(skip+count,false);
+            if(endLow>=cap) return long.MaxValue;
+            BigInteger endHigh=Sum(skip+count,true);
+            BigInteger beforeLow=Sum(skip,false),beforeHigh=Sum(skip,true);
+            BigInteger low=Rounded(endLow)-Rounded(beforeHigh);
+            if(low>=long.MaxValue) return long.MaxValue;
+            BigInteger high=Rounded(endHigh)-Rounded(beforeLow);
+            if(low==high) return (long)low;
+        }
+    }
     internal long Threshold(int level)
     {
         if(level<=0) return 0;
