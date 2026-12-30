@@ -45,7 +45,8 @@ public sealed class ModEntry : Mod
         // GameMenu closes itself on Escape before forwarding keys to its page.
         // Consume Escape only while closing the nested notes or choice interaction.
         helper.Events.Input.ButtonPressed += (_,e)=>{
-            if(e.Button==SButton.Escape && !helper.Input.IsSuppressed(e.Button) && Journal.TryLeaveNotes())
+            if(!helper.Input.IsSuppressed(e.Button) &&
+                ((e.Button==SButton.Escape && Journal.TryLeaveNotes()) || Journal.TryHandleController(e.Button)))
                 helper.Input.Suppress(e.Button);
         };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_,_)=>{

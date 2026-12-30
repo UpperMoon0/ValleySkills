@@ -59,6 +59,29 @@ internal sealed partial class Journal
         else return false;
         return true;
     }
+    internal static bool TryHandleController(StardewModdingAPI.SButton button)
+    {
+        if(Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu()!=null ||
+            menu.GetCurrentPage() is not Journal journal) return false;
+        // GameMenu reports its controller controls as unimplemented. The vanilla dispatcher
+        // can synthesize a mouse click after A and map other buttons to menu/close keys.
+        // Handle our controls exactly once, before those fallback paths.
+        var mapped=button switch
+        {
+            StardewModdingAPI.SButton.ControllerA=>Buttons.A,
+            StardewModdingAPI.SButton.ControllerX=>Buttons.X,
+            StardewModdingAPI.SButton.ControllerY=>Buttons.Y,
+            StardewModdingAPI.SButton.ControllerB when journal.pages!=null || journal.focusedChoice!=null=>Buttons.B,
+            StardewModdingAPI.SButton.DPadUp=>Buttons.DPadUp,
+            StardewModdingAPI.SButton.DPadDown=>Buttons.DPadDown,
+            StardewModdingAPI.SButton.DPadLeft=>Buttons.DPadLeft,
+            StardewModdingAPI.SButton.DPadRight=>Buttons.DPadRight,
+            _=>(Buttons?)null
+        };
+        if(mapped==null) return false;
+        journal.receiveGamePadButton(mapped.Value);
+        return true;
+    }
     private void Advance(int amount)
     {
         int count = pages![noteIndex].Frames.Length;

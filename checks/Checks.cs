@@ -70,6 +70,20 @@ public sealed class Checks : Mod
                 T Field<T>(string name)=>(T)page.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(page)!;
                 void Click(int x,int y)=>page.receiveLeftClick(Field<int>("x0")+(int)(x),Field<int>("y0")+(int)(y));
                 void Require(bool ok){if(!ok)throw new Exception("step "+step);}
+                // Emulate the exact Game1 dispatch distinction: an intercepted button is
+                // suppressed before GameMenu receives it and before its fallback mouse click.
+                void Pad(SButton button, Buttons native)
+                {
+                    bool suppressed=(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                        .Invoke(null,new object[]{button})!;
+                    if(!suppressed)
+                    {
+                        gm.receiveGamePadButton(native);
+                        if(native==Buttons.A && !gm.areGamePadControlsImplemented())
+                            gm.receiveLeftClick(Game1.getMouseX(),Game1.getMouseY());
+                    }
+                    Require(suppressed);
+                }
                 void CheckBar(int expected)
                 {
                     int first=(Field<int>("y0")+146+33)*w+Field<int>("x0")+335;
@@ -105,12 +119,12 @@ public sealed class Checks : Mod
                     case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
                     case 3:
                         Require(Field<int>("at")==15);
-                        gm.receiveGamePadButton(Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
                         Require(Field<string>("focusedChoice")=="Engineer");
-                        gm.receiveGamePadButton(Buttons.DPadRight);
+                        Pad(SButton.DPadRight,Buttons.DPadRight);
                         Require(Field<string>("focusedChoice")!="Engineer");
-                        gm.receiveGamePadButton(Buttons.A);
-                        gm.receiveGamePadButton(Buttons.X);
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerX,Buttons.X);
                         Require(Field<string?>("pending")==null && Field<string?>("focusedChoice")==null &&
                             !Game1.player.modData.ContainsKey("NsTut.ValleySkills/Mining/15"));
                         gm.receiveKeyPress(Keys.Enter);
@@ -122,9 +136,9 @@ public sealed class Checks : Mod
                         gm.receiveKeyPress(Keys.Enter);
                         Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
                         Game1.player.modData.Remove("NsTut.ValleySkills/Mining/15");
-                        gm.receiveGamePadButton(Buttons.A);
-                        gm.receiveGamePadButton(Buttons.A);
-                        gm.receiveGamePadButton(Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
                         Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
                         break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
