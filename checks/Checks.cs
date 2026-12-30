@@ -122,6 +122,21 @@ public sealed class Checks : Mod
                     case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
                     case 3:
                         Require(Field<int>("at")==15);
+                        var priorMode=Game1.options.gamepadMode;
+                        Game1.options.gamepadMode=Options.GamepadModes.ForceOff;
+                        Require(!(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,new object[]{SButton.ControllerA})! && Field<string?>("focusedChoice")==null);
+                        Game1.options.gamepadMode=priorMode;
+                        Click(80,163);gm.receiveKeyPress(Keys.D1);gm.receiveKeyPress(Keys.D5);
+                        Require(Field<bool>("entering"));
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Require(!Field<bool>("entering") && Field<string?>("focusedChoice")==null && Field<int>("at")==15);
+                        Click(80,163);gm.receiveKeyPress(Keys.D1);gm.receiveKeyPress(Keys.D4);
+                        Pad(SButton.ControllerB,Buttons.B);
+                        Require(!Field<bool>("entering") && Field<int>("at")==15);
+                        Click(80,163);
+                        Require((bool)page.GetType().GetMethod("TryLeaveNotes",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,null)! && !Field<bool>("entering"));
                         Pad(SButton.ControllerA,Buttons.A);
                         Require(Field<string>("focusedChoice")=="Engineer");
                         Pad(SButton.DPadRight,Buttons.DPadRight);
