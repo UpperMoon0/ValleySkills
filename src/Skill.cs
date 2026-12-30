@@ -89,8 +89,26 @@ internal sealed class Skill
         if(Data.Growth==1) return (long)count*Data.BaseXp;
         int skip=after-Start;
         double growth=Data.Growth;
-        double Sum(int n) => n==0 ? 0 : n==1 ? Data.BaseXp :
-            ((Math.Pow(growth,n)-1)/(growth-1))*Data.BaseXp;
+        // Build the geometric series without subtracting nearly equal numbers.
+        // Squaring a block (power, sum) gives (power², sum*(1+power)).
+        // This keeps the calculation bounded even for int.MaxValue levels.
+        double Sum(int n)
+        {
+            double sum=0, factor=1, blockSum=1, blockPower=growth;
+            while(n>0)
+            {
+                if((n&1)!=0)
+                {
+                    sum+=factor*blockSum;
+                    factor*=blockPower;
+                }
+                n>>=1;
+                if(n==0) break;
+                blockSum*=1+blockPower;
+                blockPower*=blockPower;
+            }
+            return sum*Data.BaseXp;
+        }
         double end=Sum(skip+count);
         double diff=end<long.MaxValue ? Math.Round(end)-Math.Round(Sum(skip)) :
             Math.Round(Math.Pow(growth,skip)*Sum(count));

@@ -37,7 +37,7 @@ internal sealed partial class Journal
         int rank = Rank(skill);
         var visible = mod.Notes[skill.Data.Id].Select(n => n.Page(skill.Data.Id, rank)).ToArray();
         pages = visible;
-        grab = innerGrab = null; entering = false; pending = null;
+        grab = innerGrab = null; entering = false; CancelChoice();
         int target = Array.FindIndex(visible, n => !n.Locked && n.Level == at);
         ChangeNote(target >= 0 ? target : Math.Max(0, Array.FindIndex(visible, n => !n.Locked)));
         hits.Clear();
@@ -52,9 +52,11 @@ internal sealed partial class Journal
     internal static bool TryLeaveNotes()
     {
         if (Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu() != null ||
-            menu.GetCurrentPage() is not Journal journal || journal.pages == null)
+            menu.GetCurrentPage() is not Journal journal)
             return false;
-        journal.BackToSkills();
+        if(journal.pages!=null) journal.BackToSkills();
+        else if(journal.focusedChoice!=null) journal.CancelChoice();
+        else return false;
         return true;
     }
     private void Advance(int amount)
@@ -69,7 +71,7 @@ internal sealed partial class Journal
 
     private void Diagram(NoteFrame scene)
     {
-        if (scene.Scene is string scenePath)
+        if (scene.Scene is string scenePath && !string.IsNullOrWhiteSpace(scenePath))
         {
             try
             {
@@ -80,7 +82,7 @@ internal sealed partial class Journal
                 b.Draw(texture, new Rectangle(bounds.Center.X - w / 2, bounds.Center.Y - h / 2, w, h), Color.White);
                 return;
             }
-            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
                 if (scene.Sprites.Length == 0)
                 {
@@ -137,10 +139,10 @@ internal sealed partial class Journal
         if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
         Texture2D texture;
         Rectangle src;
-        if (sprite.Texture is string path)
+        if (sprite.Texture is string path && !string.IsNullOrWhiteSpace(path))
         {
             try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
-            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
                 if (!string.IsNullOrWhiteSpace(sprite.Item))
                     DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
@@ -210,7 +212,7 @@ internal sealed partial class Journal
         var wrapped = Game1.parseText(note.Text, Game1.smallFont, 492);
         float height = Game1.smallFont.MeasureString(wrapped).Y;
         Text(wrapped, 129, 151, 492, Ink, Math.Min(1, 86 / Math.Max(height, 1)), true);
-        bool photo = frames[frame].Scene != null;
+        bool photo = !string.IsNullOrWhiteSpace(frames[frame].Scene);
         Box(129, photo ? 199 : 214, 492, photo ? 224 : 188, new Color(93, 58, 56), Brown);
         Diagram(frames[frame]);
         Text(frames[frame].Caption, 121, photo ? 442 : 425, 508, Green, 1, true);

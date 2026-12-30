@@ -103,8 +103,30 @@ public sealed class Checks : Mod
                         Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
                     case 1: CheckBar(261); Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
                     case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
-                    case 3: Require(Field<int>("at")==15);Click(200,210);break;
-                    case 4: Click(200,210);break;
+                    case 3:
+                        Require(Field<int>("at")==15);
+                        gm.receiveGamePadButton(Buttons.A);
+                        Require(Field<string>("focusedChoice")=="Engineer");
+                        gm.receiveGamePadButton(Buttons.DPadRight);
+                        Require(Field<string>("focusedChoice")!="Engineer");
+                        gm.receiveGamePadButton(Buttons.A);
+                        gm.receiveGamePadButton(Buttons.X);
+                        Require(Field<string?>("pending")==null && Field<string?>("focusedChoice")==null &&
+                            !Game1.player.modData.ContainsKey("NsTut.ValleySkills/Mining/15"));
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Field<string>("focusedChoice")=="Engineer");
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Field<string>("pending")=="Engineer");
+                        break;
+                    case 4:
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
+                        Game1.player.modData.Remove("NsTut.ValleySkills/Mining/15");
+                        gm.receiveGamePadButton(Buttons.A);
+                        gm.receiveGamePadButton(Buttons.A);
+                        gm.receiveGamePadButton(Buttons.A);
+                        Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
+                        break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
                     case 6:
                         var thumb=Field<Rectangle>("thumb");
@@ -222,6 +244,15 @@ public sealed class Checks : Mod
                             Id="Test",Name="Test",BaseXp=100,Growth=2,MaxLevel=0,XpPerLevel={{1,50},{3,75}}},"test");
                         Require(custom.Threshold(1)==50 && custom.Threshold(2)==250 &&
                             custom.Threshold(3)==325 && custom.Threshold(4)==1125);
+                        var gentle=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0},"test");
+                        Require(gentle.Threshold(3)==300 && gentle.Level(299)==2 && gentle.Level(300)==3);
+                        var gentleLarge=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=1_000_000_000,Growth=1.000000000000001,MaxLevel=0},"test");
+                        Require(Math.Abs(gentleLarge.Threshold(1_000_000)-1_000_000_000_555_111L)<10);
+                        var gentleOverride=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0,XpPerLevel={{2,50}}},"test");
+                        Require(gentleOverride.Threshold(3)==250 && gentleOverride.Progress(3,200).Fraction==.5);
                         var overrides=new ValleySkills.Definition{Id="Steep",Name="Steep",BaseXp=1,Growth=10,MaxLevel=0};
                         overrides.Rewards[5]=new ValleySkills.Reward{Name="Path",Choices={{"pack.route_1","Engineer"}}};
                         overrides.Rewards[10]=new ValleySkills.Reward{Name="Tools",RequiresChoice="pack.route_1"};
@@ -246,11 +277,18 @@ public sealed class Checks : Mod
                         var api=Field<Mod>("mod").GetApi()!;
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
                             new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
-                                Frames=new[]{new {Caption="Compare", Before="Before 123", After="After 456",
-                                    Sprites=new[]{new {Item="(T)Pickaxe",X=0,Y=2,Motion="swing"},new {Item="(O)390",X=7,Y=2,Motion="pulse"}} }}
+                                Frames=new[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",
+                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing"},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse"}} }}
                             }
                         });
                         api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});
+                        try
+                        {
+                            api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",
+                                "[{\"Id\":\"invalid\",\"Title\":\"Invalid\",\"Icon\":\"(O)390\",\"Level\":1,\"Text\":\"Empty\",\"Frames\":[{\"Caption\":\"Empty\",\"Scene\":\" \",\"Sprites\":[]}]}]"});
+                            Require(false);
+                        }
+                        catch(TargetInvocationException ex) when(ex.InnerException is ArgumentException){}
                         gm.receiveKeyPress(Keys.N);
                         Require(Field<Array>("pages").Length==1 && gm.readyToClose());
                         break;
