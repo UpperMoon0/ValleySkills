@@ -6,7 +6,7 @@ See what you earned at each level without waiting for the next morning. Valley S
 
 Install [SMAPI](https://smapi.io/), then unzip Valley Skills into the game's Mods folder. Add a compatible mod such as [Fault Lines](https://www.curseforge.com/stardewvalley/mods/fault-lines) and launch the game through SMAPI.
 
-**The original Skills page stays in place until a mod registers a skill.** Valley Skills provides the framework. Your installed mods decide which skills, levels and rewards to add.
+**The original Skills page stays in place until a mod registers a skill or supplies Field Notes for an existing skill.** Valley Skills provides the framework. Your installed mods decide which skills, levels and rewards to add.
 
 ## Read your progress
 
@@ -17,6 +17,12 @@ Every ten levels, a new color fills the same ten slots. At level 12, for example
 Scroll over the level markers to browse ten levels at a time. Select **Current** to return to your rank. For a long skill list, use the scrollbar on the right.
 
 Future rewards stay hidden by default. To preview them, set **ShowLockedRewards** to **true** in config.json.
+
+## Field Notes
+
+Expand a skill and select **Notes**, press **N** or use controller **Y**. The button appears when an installed mod supplies a guide. Discoveries belong to each farmer. A message tells you when a new page is ready to read.
+
+Browse with the wheel or the up and down arrows. Use left and right to step through an example, Space to pause and Home to replay. Locked pages hide their text and pictures until you meet their requirements.
 
 ## For mod authors
 

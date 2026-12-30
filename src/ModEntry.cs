@@ -8,10 +8,11 @@ public sealed class Settings { public bool ShowLockedRewards { get; set; } }
 
 public sealed class ModEntry : Mod
 {
+    internal readonly Dictionary<string,FieldNote[]> Notes=new();
     internal readonly List<Skill> Skills = new();
     internal const string Prefix = "NsTut.ValleySkills/";
     internal bool ShowLockedRewards { get; private set; }
-    private bool Active => Skills.Count > 5 || Skills.Any(s=>s.Owner!="Stardew Valley");
+    private bool Active => Notes.Count>0 || Skills.Count > 5 || Skills.Any(s=>s.Owner!="Stardew Valley");
     public override object GetApi() => new SkillsApi(this);
 
     public override void Entry(IModHelper helper)
@@ -41,11 +42,19 @@ public sealed class ModEntry : Mod
             int i=menu.pages.FindIndex(p=>p.GetType()==typeof(SkillsPage));
             if(i>=0) menu.pages[i]=new Journal(this,menu);
         };
+        // GameMenu closes itself on Escape before forwarding keys to its page.
+        // Consume only that one key, leaving the close button and tab changes usable.
+        helper.Events.Input.ButtonPressed += (_,e)=>{
+            if(e.Button==SButton.Escape && !helper.Input.IsSuppressed(e.Button) && Journal.TryLeaveNotes())
+                helper.Input.Suppress(e.Button);
+        };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_,_)=>{
             if(!Context.IsWorldReady || !Active) return;
             foreach(var skill in Skills)
             {
                 var xp=Experience(skill);
+                if (Context.IsPlayerFree && Notes.TryGetValue(skill.Data.Id, out var entries))
+                    AnnounceNotes(skill, entries, skill.Level(xp));
                 foreach(var (level,reward) in skill.Data.Rewards)
                 {
                     if (skill.Threshold(level)>xp) break;
@@ -55,6 +64,17 @@ public sealed class ModEntry : Mod
                 }
             }
         };
+    }
+
+    private static void AnnounceNotes(Skill skill, FieldNote[] entries, int rank)
+    {
+        string id = skill.Data.Id;
+        var data = Game1.player.modData;
+        var added = entries.Where(n => data.ContainsKey(n.Pending(id)) && n.Visible(id, rank)).ToArray();
+        if (added.Length == 0) return;
+        var title = added.Length == 1 ? $"New field note: {added[0].Title}" : $"{added.Length} new field notes";
+        Game1.addHUDMessage(new HUDMessage($"{title}  ({skill.Data.Name})", HUDMessage.newQuest_type));
+        foreach (var note in added) data.Remove(note.Pending(id));
     }
 
     internal void Register(Definition def, string owner)
@@ -97,6 +117,40 @@ public sealed class SkillsApi
     {
         var def=System.Text.Json.JsonSerializer.Deserialize<Definition>(json) ?? throw new ArgumentException("Missing definition");
         mod.Register(def,provider);
+    }
+    public void RegisterFieldNotes(string id,string json)
+    {
+        var skill=Find(id);
+        var notes=System.Text.Json.JsonSerializer.Deserialize<FieldNote[]>(json) ?? throw new ArgumentException("Missing notes");
+        if(notes.Length==0) return;
+        var ids=new HashSet<string>();
+        foreach(var n in notes)
+        {
+            if(n==null || string.IsNullOrWhiteSpace(n.Id) || n.Id.Contains('/') || !ids.Add(n.Id)
+                || string.IsNullOrWhiteSpace(n.Title) || string.IsNullOrWhiteSpace(n.Icon)
+                || n.IconCell<0 || (n.IconTexture!=null && string.IsNullOrWhiteSpace(n.IconTexture))
+                || n.Level<1 || n.Level>skill.Cap || string.IsNullOrWhiteSpace(n.Text)
+                || n.Frames is not {Length:>0} || n.Frames.Any(f=>f==null || string.IsNullOrWhiteSpace(f.Caption)
+                || f.Sprites==null || f.Sprites.Any(s=>s==null || s.X<0 || s.Y<0 || s.Size is <1 or >5 ||
+                    s.X>8-s.Size || s.Y>5-s.Size || s.Pixels<1 || s.Cell<0 ||
+                    (string.IsNullOrWhiteSpace(s.Texture) && string.IsNullOrWhiteSpace(s.Item)))))
+                throw new ArgumentException("Invalid field note for "+id);
+        }
+        if(mod.Notes.TryGetValue(skill.Data.Id,out var prior))
+        {
+            if(prior.Any(n=>ids.Contains(n.Id))) throw new ArgumentException("Duplicate field note for "+id);
+            notes=prior.Concat(notes).OrderBy(n=>n.Level).ToArray();
+        }
+        mod.Notes[skill.Data.Id]=notes;
+    }
+    public bool DiscoverFieldNote(string id,string noteId)
+    {
+        if(!Context.IsWorldReady || !mod.Notes.TryGetValue(id,out var notes)) return false;
+        var note=Array.Find(notes,n=>n.Id==noteId);
+        if(note==null || Game1.player.modData.ContainsKey(note.Key(id))) return false;
+        Game1.player.modData[note.Key(id)]="1";
+        if (note.Hidden) Game1.player.modData[note.Pending(id)]="1";
+        return true;
     }
     public string[] GetSkillIds() => mod.Skills.Select(s=>s.Data.Id).ToArray();
     public int GetLevel(string id) => Find(id).Level(GetExperience(id));

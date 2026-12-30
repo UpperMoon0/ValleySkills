@@ -1,10 +1,10 @@
 {
   "Name": "Valley Skills",
   "Author": "NsTut",
-  "Version": "0.0.1",
+  "Version": "0.1.0",
   "Description": "Shared skill progression, custom branches and a paged skills journal.",
   "UniqueID": "NsTut.ValleySkills",
   "EntryDll": "ValleySkills.dll",
   "MinimumApiVersion": "4.1.0",
-  "UpdateKeys": []
+  "UpdateKeys": ["CurseForge:1915668"]
 }
