@@ -11,6 +11,9 @@ internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? B
 internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false,
     string? IconTexture = null, int IconCell = 0)
 {
+    internal bool Locked => Frames.Length == 0;
+    internal FieldNote Page(string skill, int rank) => Visible(skill, rank) ? this
+        : this with { Title = "???", Text = "", Frames = Array.Empty<NoteFrame>() };
     internal string Key(string skill) => ModEntry.Prefix + "Notes/" + skill + "/" + Id;
     internal bool Visible(string skill, int rank) => Level <= rank && (!Hidden || Game1.player.modData.ContainsKey(Key(skill)));
 }
@@ -22,33 +25,36 @@ internal sealed partial class Journal
     private bool paused;
     private double nextFrame;
     private static double Clock => Game1.currentGameTime.TotalGameTime.TotalMilliseconds;
-    private FieldNote[] VisibleNotes(Skill s) => mod.Notes.TryGetValue(s.Data.Id, out var entries)
-        ? entries.Where(n => n.Visible(s.Data.Id, Rank(s))).ToArray() : Array.Empty<FieldNote>();
+    private bool HasNotes(Skill s) => mod.Notes.TryGetValue(s.Data.Id, out var entries) && entries.Length > 0;
 
     private void OpenNotes()
     {
         if (expanded < 0) return;
-        var visible = VisibleNotes(rows[expanded]);
-        if (visible.Length == 0) return;
+        var skill = rows[expanded];
+        if (!HasNotes(skill)) return;
+        int rank = Rank(skill);
+        var visible = mod.Notes[skill.Data.Id].Select(n => n.Page(skill.Data.Id, rank)).ToArray();
         pages = visible;
         grab = innerGrab = null; entering = false; pending = null;
-        ChangeNote(Math.Max(0, Array.FindIndex(visible, n => n.Level == at)));
+        int target = Array.FindIndex(visible, n => !n.Locked && n.Level == at);
+        ChangeNote(target >= 0 ? target : Math.Max(0, Array.FindIndex(visible, n => !n.Locked)));
         hits.Clear();
     }
 
     private void ChangeNote(int index)
     {
         noteIndex = Math.Clamp(index, 0, pages!.Length - 1);
-        frame = 0; paused = false; nextFrame = Clock + 2600;
+        frame = 0; paused = pages[noteIndex].Locked; nextFrame = Clock + 2600;
     }
     private void BackToSkills() { pages = null; hits.Clear(); }
     private void Advance(int amount)
     {
         int count = pages![noteIndex].Frames.Length;
+        if (count == 0) return;
         frame = (frame + amount + count) % count;
         nextFrame = Clock + 2600;
     }
-    private void TogglePlay() { paused = !paused; nextFrame = Clock + 2600; }
+    private void TogglePlay() { if (pages![noteIndex].Locked) return; paused = !paused; nextFrame = Clock + 2600; }
     private float Phase => paused ? 1f : Math.Clamp(1f - (float)(nextFrame - Clock) / 2600f, 0f, 1f);
 
     private void Diagram(NoteFrame scene)
@@ -112,8 +118,9 @@ internal sealed partial class Journal
             Fill(dx - 1, dy - 5, 3, 11, White);
         }
     }
-    private void DrawNoteSprite(NoteSprite sprite, int x, int y, int unit)
+    private void DrawNoteSprite(NoteSprite sprite, int x, int y, int unit, bool silhouette = false)
     {
+        var tint = silhouette ? Color.Black : Color.White;
         var box = Rect(x + sprite.X * unit, y + sprite.Y * unit, sprite.Size * unit, sprite.Size * unit);
         float pulse = paused ? 0 : MathF.Sin(Phase * MathF.PI * 4);
         if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
@@ -124,7 +131,7 @@ internal sealed partial class Journal
             catch (Microsoft.Xna.Framework.Content.ContentLoadException)
             {
                 if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit);
+                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
                 else
                     Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
                 return;
@@ -133,7 +140,7 @@ internal sealed partial class Journal
             if (sprite.Cell >= texture.Width / size || size > texture.Height)
             {
                 if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit);
+                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
                 return;
             }
             else
@@ -144,13 +151,13 @@ internal sealed partial class Journal
                     box.X += box.Width / 2; box.Y += box.Height / 2 + (int)(pulse * 5);
                     b.Draw(texture, box, src, Color.White, pulse * .58f, new Vector2(size / 2f), SpriteEffects.None, 0);
                 }
-                else b.Draw(texture, box, src, sprite.Motion == "pulse" ? Color.White * (.82f + pulse * .18f) : Color.White);
+                else b.Draw(texture, box, src, sprite.Motion == "pulse" ? Color.White * (.82f + pulse * .18f) : tint);
             }
         }
         else
         {
             var item = ItemRegistry.GetDataOrErrorItem(sprite.Item);
-            b.Draw(item.GetTexture(), box, item.GetSourceRect(), Color.White);
+            b.Draw(item.GetTexture(), box, item.GetSourceRect(), tint);
         }
     }
     private void DrawNotes()
@@ -172,7 +179,7 @@ internal sealed partial class Journal
             bool hover = Hit(left, y, listWidth, spacing - 2, () => ChangeNote(index));
             if (j == noteIndex || hover) Box(left, y, listWidth, spacing - 2, j == noteIndex ? Green : White, Edge);
             DrawNoteSprite(new NoteSprite(entries[j].Icon, 0, 0, Texture: entries[j].IconTexture, Cell: entries[j].IconCell),
-                left + 6, y + 7, 32);
+                left + 6, y + 7, 32, entries[j].Locked);
             Text(entries[j].Title, left + 45, y + 23, listWidth - 55, j == noteIndex ? White : Ink, .94f);
         }
         Button("up", left, 498, 42, 30, () => ChangeNote(noteIndex - 1), false, noteIndex > 0);
@@ -180,6 +187,14 @@ internal sealed partial class Journal
         Button("down", left + listWidth - 42, 498, 42, 30, () => ChangeNote(noteIndex + 1), false, noteIndex < entries.Length - 1);
         Box(108, 62, 534, 466, Pale, Edge);
         Text(note.Title, 120, 87, 510, Green, 1, true, true);
+        if (note.Locked)
+        {
+            DrawNoteSprite(new NoteSprite(note.Icon, 0, 0, Texture: note.IconTexture, Cell: note.IconCell),
+                327, 209, 96, true);
+            Text(note.Level > Rank(rows[expanded]) ? $"Requires level {note.Level}" : "Undiscovered",
+                121, 348, 508, Brown, 1, true);
+            return;
+        }
         var wrapped = Game1.parseText(note.Text, Game1.smallFont, 492);
         float height = Game1.smallFont.MeasureString(wrapped).Y;
         Text(wrapped, 129, 151, 492, Ink, Math.Min(1, 86 / Math.Max(height, 1)), true);

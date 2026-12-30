@@ -14,7 +14,7 @@ Select a level for its bonuses, crafting and cooking recipes, and profession. Ho
 
 ## Field notes
 
-Select a skill and click **Notes** to browse its illustrated guides. The button appears when the first entry becomes available. Press N or controller Y on the expanded row to open it and again to return. Browse with the wheel or up and down. Left and right step through a guide. Space or controller X pauses or resumes playback. Home replays it. Reading a guide never spends materials or changes a map.
+Select a skill and click **Notes** to browse its illustrated guides. The button appears for skills with registered guides. Undiscovered entries show black silhouettes and `???`. Their text, pictures and playback controls appear only after you meet the level and discovery requirements. Press N or controller Y on the expanded row to open it and again to return. Browse with the wheel or up and down. Left and right step through a guide. Space or controller X pauses or resumes playback. Home replays it. Reading a guide never spends materials or changes a map.
 
 ## Building and installing
 

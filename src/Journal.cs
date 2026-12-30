@@ -238,7 +238,7 @@ internal sealed partial class Journal : IClickableMenu
         },entering);
         if(Rect(49,y+7,137,32).Contains(Game1.getMouseX(),Game1.getMouseY())) hint="Type a level and press Enter";
         Button(">",191,y+7,32,32,()=>Go((long)end+1),false,end<s.Cap);
-        bool hasNotes=VisibleNotes(s).Length>0;
+        bool hasNotes=HasNotes(s);
         Button("Current",229,y+7,hasNotes?78:90,32,()=>Go(Rank(s)));
         if(hasNotes)
         {
@@ -375,7 +375,7 @@ internal sealed partial class Journal : IClickableMenu
             case Buttons.DPadUp: Move(-1);break;
             case Buttons.DPadDown: Move(1);break;
             case Buttons.X: if(expanded>=0) Collapse();else Select(focus);break;
-            case Buttons.Y: if(expanded>=0){if(VisibleNotes(rows[expanded]).Length>0) OpenNotes();else Go(Rank(rows[expanded]));}break;
+            case Buttons.Y: if(expanded>=0){if(HasNotes(rows[expanded])) OpenNotes();else Go(Rank(rows[expanded]));}break;
             default: base.receiveGamePadButton(button);break;
         }
     }
