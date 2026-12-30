@@ -47,6 +47,8 @@ public sealed class ModEntry : Mod
             foreach(var skill in Skills)
             {
                 var xp=Experience(skill);
+                if (Context.IsPlayerFree && Notes.TryGetValue(skill.Data.Id, out var entries))
+                    AnnounceNotes(skill, entries, skill.Level(xp));
                 foreach(var (level,reward) in skill.Data.Rewards)
                 {
                     if (skill.Threshold(level)>xp) break;
@@ -56,6 +58,17 @@ public sealed class ModEntry : Mod
                 }
             }
         };
+    }
+
+    private static void AnnounceNotes(Skill skill, FieldNote[] entries, int rank)
+    {
+        string id = skill.Data.Id;
+        var data = Game1.player.modData;
+        var added = entries.Where(n => data.ContainsKey(n.Pending(id)) && n.Visible(id, rank)).ToArray();
+        if (added.Length == 0) return;
+        var title = added.Length == 1 ? $"New field note: {added[0].Title}" : $"{added.Length} new field notes";
+        Game1.addHUDMessage(new HUDMessage($"{title}  ({skill.Data.Name})", HUDMessage.newQuest_type));
+        foreach (var note in added) data.Remove(note.Pending(id));
     }
 
     internal void Register(Definition def, string owner)
@@ -129,6 +142,7 @@ public sealed class SkillsApi
         var note=Array.Find(notes,n=>n.Id==noteId);
         if(note==null || Game1.player.modData.ContainsKey(note.Key(id))) return false;
         Game1.player.modData[note.Key(id)]="1";
+        if (note.Hidden) Game1.player.modData[note.Pending(id)]="1";
         return true;
     }
     public string[] GetSkillIds() => mod.Skills.Select(s=>s.Data.Id).ToArray();

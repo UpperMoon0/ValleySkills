@@ -51,7 +51,7 @@ Register on GameLaunched before opening a save. Award custom XP on the local pla
 
 ### Registering illustrated lessons
 
-Call `RegisterFieldNotes` after registering the skill with a JSON array of entries. Use a stable, unique note ID per skill. A hidden entry requires both the specified level and a call to `DiscoverFieldNote` on that farmer. Discovery returns true only the first time.
+Call `RegisterFieldNotes` after registering the skill with a JSON array of entries. Use a stable, unique note ID per skill. A hidden entry requires both the specified level and a call to `DiscoverFieldNote` on that farmer. Discovery returns true only the first time. Call it on the observing farmer's screen, even if their skill is still below the required level. A pending notice stays with that farmer until the entry is readable and they are free to play. Simultaneous discoveries share one HUD message. An optional spoiler-free `Hint` appears when the farmer has reached the level but has yet to find the entry.
 
 ```json
 [{

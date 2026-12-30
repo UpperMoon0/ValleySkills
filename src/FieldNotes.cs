@@ -9,12 +9,13 @@ namespace ValleySkills;
 internal sealed record NoteSprite(string Item, int X, int Y, int Size = 1, string? Texture = null, int Cell = 0, int Pixels = 16, string? Motion = null);
 internal sealed record NoteFrame(string Caption, NoteSprite[] Sprites, string? Before = null, string? After = null, string? Scene = null);
 internal sealed record FieldNote(string Id, string Title, string Icon, int Level, string Text, NoteFrame[] Frames, bool Hidden = false,
-    string? IconTexture = null, int IconCell = 0)
+    string? IconTexture = null, int IconCell = 0, string? Hint = null)
 {
     internal bool Locked => Frames.Length == 0;
     internal FieldNote Page(string skill, int rank) => Visible(skill, rank) ? this
         : this with { Title = "???", Text = "", Frames = Array.Empty<NoteFrame>() };
     internal string Key(string skill) => ModEntry.Prefix + "Notes/" + skill + "/" + Id;
+    internal string Pending(string skill) => ModEntry.Prefix + "PendingNotes/" + skill + "/" + Id;
     internal bool Visible(string skill, int rank) => Level <= rank && (!Hidden || Game1.player.modData.ContainsKey(Key(skill)));
 }
 
@@ -191,7 +192,8 @@ internal sealed partial class Journal
         {
             DrawNoteSprite(new NoteSprite(note.Icon, 0, 0, Texture: note.IconTexture, Cell: note.IconCell),
                 327, 209, 96, true);
-            Text(note.Level > Rank(rows[expanded]) ? $"Requires level {note.Level}" : "Undiscovered",
+            var skill = rows[expanded];
+            Text(note.Level > Rank(skill) ? $"Requires {skill.Data.Name} level {note.Level}" : note.Hint ?? "Undiscovered",
                 121, 348, 508, Brown, 1, true);
             return;
         }
