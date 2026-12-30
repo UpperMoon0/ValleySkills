@@ -19,7 +19,7 @@ internal sealed partial class Journal : IClickableMenu
     private readonly List<Skill> rows;
     private readonly bool reveal;
     private int expanded=-1, first, focus, at=1;
-    private string? pending;
+    private string? pending, focusedChoice;
     private Rectangle thumb, bar;
     private int? grab;
     private int? levelY;
@@ -51,14 +51,14 @@ internal sealed partial class Journal : IClickableMenu
     {
         if(expanded<0) return;
         at=(int)Math.Clamp(n,1,rows[expanded].Cap);
-        pending=null;
+        CancelChoice();
         unlockOffset=0;innerGrab=null;
         entering=false;
     }
     private void Collapse()
     {
         expanded=-1;
-        pending=null; entering=false;
+        CancelChoice(); entering=false;
         first=Math.Min(first,Limit);
     }
     private void Scroll(int offset)
@@ -288,6 +288,7 @@ internal sealed partial class Journal : IClickableMenu
     public override bool readyToClose()=>!entering;
     public override void receiveLeftClick(int x,int y,bool playSound=true)
     {
+        if(focusedChoice!=null) CancelChoice();
         if(entering && !(levelY is int line && Rect(49,line+Row+7,137,32).Contains(x,y))) entering=false;
         if(innerTrack.Contains(x,y))
         {
@@ -321,6 +322,7 @@ internal sealed partial class Journal : IClickableMenu
     public override void receiveScrollWheelAction(int direction)
     {
         int sign=direction>0?-1:1;
+        if(focusedChoice!=null) CancelChoice();
         if(pages!=null){ChangeNote(noteIndex+sign);return;}
         if(expanded>=0 && InnerLimit>0 && details.Contains(Game1.getMouseX(),Game1.getMouseY()))
             unlockOffset=Math.Clamp(unlockOffset+sign,0,InnerLimit);
@@ -337,6 +339,14 @@ internal sealed partial class Journal : IClickableMenu
     public override void receiveKeyPress(Keys key)
     {
         if(pages!=null){NoteKey(key);return;}
+        if(focusedChoice!=null)
+        {
+            if(key is Keys.Left or Keys.Up) MoveChoice(-1);
+            else if(key is Keys.Right or Keys.Down) MoveChoice(1);
+            else if(key==Keys.Enter) BeginOrConfirmChoice();
+            else if(key is Keys.Escape or Keys.Back) CancelChoice();
+            return;
+        }
         if(entering)
         {
             if(key==Keys.Enter) Submit();
@@ -354,7 +364,7 @@ internal sealed partial class Journal : IClickableMenu
             case Keys.Up: Move(-1);break;
             case Keys.Down: Move(1);break;
             case Keys.Home: if(expanded>=0) Go(Rank(rows[expanded]));break;
-            case Keys.Enter: if(expanded>=0) Collapse();else Select(focus);break;
+            case Keys.Enter: if(expanded<0) Select(focus);else if(!BeginOrConfirmChoice()) Collapse();break;
         }
     }
     public override void receiveGamePadButton(Buttons button)
@@ -368,12 +378,27 @@ internal sealed partial class Journal : IClickableMenu
                 _=>Keys.None});
             return;
         }
+        if(entering)
+        {
+            if(button==Buttons.A) Submit();
+            else if(button is Buttons.X or Buttons.B or Buttons.Y) entering=false;
+            return;
+        }
+        if(focusedChoice!=null)
+        {
+            if(button is Buttons.DPadLeft or Buttons.DPadUp) MoveChoice(-1);
+            else if(button is Buttons.DPadRight or Buttons.DPadDown) MoveChoice(1);
+            else if(button==Buttons.A) BeginOrConfirmChoice();
+            else if(button is Buttons.X or Buttons.B) CancelChoice();
+            return;
+        }
         switch(button)
         {
             case Buttons.DPadLeft: Go(at-1);break;
             case Buttons.DPadRight: Go((long)at+1);break;
             case Buttons.DPadUp: Move(-1);break;
             case Buttons.DPadDown: Move(1);break;
+            case Buttons.A: if(expanded>=0) BeginOrConfirmChoice();break;
             case Buttons.X: if(expanded>=0) Collapse();else Select(focus);break;
             case Buttons.Y: if(expanded>=0){if(HasNotes(rows[expanded])) OpenNotes();else Go(Rank(rows[expanded]));}break;
             default: base.receiveGamePadButton(button);break;

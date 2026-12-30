@@ -137,6 +137,46 @@ internal sealed partial class Journal
         last=key;
     }
 
+    private void CancelChoice() { focusedChoice=null; pending=null; }
+
+    private string[] SelectableChoices()
+    {
+        if(expanded<0 || entering) return Array.Empty<string>();
+        var s=rows[expanded];
+        if(at>Rank(s) || mod.Pick(s,at)!=null) return Array.Empty<string>();
+        var reward=AvailableReward(s,at);
+        if(reward==null) return Array.Empty<string>();
+        LoadEntries(s,reward);
+        return groups.SelectMany(g=>g).Where(e=>e.Option!=null).Select(e=>e.Option!).ToArray();
+    }
+    private void FocusChoice(string option)
+    {
+        if(focusedChoice!=option) pending=null;
+        focusedChoice=option;
+        int group=groups.FindIndex(g=>g.Any(e=>e.Option==option));
+        if(group>=0) unlockOffset=Math.Clamp(group,0,InnerLimit);
+    }
+    private void MoveChoice(int direction)
+    {
+        var options=SelectableChoices();
+        int index=Array.IndexOf(options,focusedChoice);
+        if(index<0) {CancelChoice();return;}
+        FocusChoice(options[Math.Clamp(index+direction,0,options.Length-1)]);
+    }
+    private void ConfirmChoice(Skill s,int level,string option)
+    {
+        if(pending!=option) pending=option;
+        else {mod.Choose(s,level,option);CancelChoice();}
+    }
+    private bool BeginOrConfirmChoice()
+    {
+        var options=SelectableChoices();
+        if(options.Length==0) {CancelChoice();return false;}
+        if(focusedChoice==null || !options.Contains(focusedChoice)) FocusChoice(options[0]);
+        else ConfirmChoice(rows[expanded],at,focusedChoice);
+        return true;
+    }
+
     private void DrawUnlocks(Skill s,Reward? reward,int y,int w)
     {
         LoadEntries(s,reward);
@@ -173,24 +213,22 @@ internal sealed partial class Journal
                 int x=125+j*width;
                 bool confirm=e.Option!=null && pending==e.Option;
                 bool active=e.Chosen || confirm;
+                bool focused=e.Option!=null && focusedChoice==e.Option;
                 bool hot=Over(x,cy-18,width-4,36);
                 if(e.Option is string key && canChoose)
-                    Hit(x,cy-18,width-4,36,()=>{
-                        if(pending!=key) pending=key;
-                        else {mod.Choose(s,level,key);pending=null;}
-                    });
+                    Hit(x,cy-18,width-4,36,()=>ConfirmChoice(s,level,key));
                 if(active || e.Option!=null)
-                    Box(x,cy-18,width-4,36,active?Green:hot?White:Gold,active?Ink:Edge);
+                    Box(x,cy-18,width-4,36,active?Green:hot||focused?White:Gold,active||focused?Ink:Edge);
                 var src=e.Source;
                 float zoom=32f/Math.Max(src.Width,src.Height);
                 int iw=(int)(src.Width*zoom),ih=(int)(src.Height*zoom);
                 b.Draw(e.Sheet,Rect(x+20-iw/2,cy-ih/2,iw,ih),src,Color.White);
-                string label=confirm?"Confirm "+e.Label:e.Chosen?e.Label+" (chosen)":e.Label;
+                string label=confirm?"Confirm "+e.Label:e.Chosen?e.Label+" (chosen)":focused?"Select "+e.Label:e.Label;
                 Text(label,x+40,cy,width-50,active?White:Ink);
-                if(hot)
+                if(hot||focused)
                 {
                     string tip=e.Detail==e.Label || e.Detail.Length==0?label:label+"\n"+e.Detail;
-                    if(e.Option!=null && canChoose) tip+="\nClick twice to choose.";
+                    if(e.Option!=null && canChoose) tip+=focused?"\nArrows/D-pad: choose. Enter/A twice: confirm. Escape/X: cancel.":"\nClick twice to choose, or press Enter/A to focus.";
                     hint=Game1.parseText(tip,Game1.smallFont,380);
                 }
             }

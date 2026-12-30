@@ -6,7 +6,7 @@ Valley Skills replaces the entire inventory Skills page inside the existing game
 
 Open the portrait tab. The page draws the farmer portrait, town progress, Mastery and seasonal artwork with the game’s sprites. Each row shows ten levels at a time and the number on the right is the full rank. Click a skill name to expand or collapse the row, or select an individual segment to inspect a level. Hover a row for XP and profession bonuses. A scrollbar appears when the list exceeds five rows or the expanded panel needs more room. Use the wheel, arrows, track or draggable thumb. Scrolling a selected skill out of view closes its details.
 
-Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Select a profession twice to confirm. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
+Scroll over the expanded segments to move by ten levels, or click the range and type a level followed by Enter. Current returns to your permanent rank. Arrow keys move between skills and levels. Click a profession twice to confirm. With the keyboard or controller, press Enter or A on an unlocked choice level to focus the choices, then use arrows or the D-pad to select and press Enter or A twice to confirm. Escape or X cancels without choosing. Future reward details stay hidden unless ShowLockedRewards is enabled in config.json.
 
 Each group of ten levels shares a color across skills. Ruby, gold, emerald, blue, violet and orange repeat every 60 levels. Each earned level fills one slot, replacing its previous color. At rank 12 the first two slots are gold and the remaining eight stay ruby. A white sparkle marks an earned profession milestone.
 
@@ -22,7 +22,7 @@ Run `dotnet build src -c Release -p:GamePath="path to installed game with SMAPI"
 
 ## Registering skills
 
-Use the sample manifest and skills.json as templates. Set ContentPackFor.UniqueID to NsTut.ValleySkills. Each skill has a stable Id, Name, Icon (qualified item ID), MaxLevel, BaseXp, Growth and Rewards keyed by level. Use Farming, Fishing, Foraging, Mining or Combat to extend native skills. Use unique namespaced IDs for new skills. The first provider owns the curve. Conflicting packs are rejected as a unit. MaxLevel zero is open-ended within numeric limits. Levels use signed 32-bit integers and custom XP uses signed 64-bit integers. Growth defaults to 1 for fixed XP per level. Higher values use geometric growth.
+Use the sample manifest and skills.json as templates. Set ContentPackFor.UniqueID to NsTut.ValleySkills. Each skill has a stable Id, Name, Icon (qualified item ID), MaxLevel, BaseXp, Growth and Rewards keyed by level. Use Farming, Fishing, Foraging, Mining or Combat to extend native skills. Use unique namespaced IDs for new skills. The first provider owns the curve. Conflicting packs are rejected as a unit. MaxLevel zero is open-ended within numeric limits. Levels use signed 32-bit integers and custom XP uses signed 64-bit integers. Growth defaults to 1 for fixed XP per level. Higher values use geometric growth; cumulative XP thresholds are rounded to the nearest whole XP (ties to even) before applying individual cost overrides.
 
 An optional `"XpPerLevel": { "11": 1200, "12": 1800 }` sets the XP cost to earn each listed level. For Mining this puts level 11 at 16,200 total XP and level 12 at 18,000. Other levels retain their original individual costs. Vanilla levels 1–10 are fixed. Custom skills can override costs starting at level 1. Costs must be positive integers. Changing costs in an existing pack changes the rank calculated from saved XP.
 
@@ -72,7 +72,7 @@ Use `IconTexture` and `IconCell` to display a custom note icon from a horizontal
 
 For a screenshot, set `Scene` to the game content asset name returned by `Helper.ModContent.GetInternalAssetName(path).BaseName` and supply `Sprites: []`. The journal fits the image into 480 × 216 without stretching. Optional sprites provide a fallback.
 
-Sprites draw in order on an 8 by 5 grid starting at zero. A sprite uses a qualified Item ID or a game content Texture name with a horizontal Cell index and Pixels per square cell (default 16). Size is the displayed width in grid cells. Optional Motion values include bob, swing, pulse and wire. Wire connects points in draw order. A frame can include Before and After labels. Fault Lines provides a working example in UpperFaults.Notes.cs.
+Sprites draw in order on an 8 by 5 grid starting at zero. A sprite uses a qualified Item ID or a game content Texture name with a horizontal Cell index and Pixels per square cell (default 16). Size is the displayed width in grid cells. Optional Motion values include bob, swing, pulse and wire. Wire connects points in draw order. A frame can include Before and After labels, including comparison-only frames with an empty sprite array. Caption-only frames may omit optional artwork. Fault Lines provides a working example in UpperFaults.Notes.cs.
 
 ## Developer checks
 

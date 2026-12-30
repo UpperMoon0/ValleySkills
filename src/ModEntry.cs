@@ -43,9 +43,10 @@ public sealed class ModEntry : Mod
             if(i>=0) menu.pages[i]=new Journal(this,menu);
         };
         // GameMenu closes itself on Escape before forwarding keys to its page.
-        // Consume only that one key, leaving the close button and tab changes usable.
+        // Consume Escape only while closing the nested notes or choice interaction.
         helper.Events.Input.ButtonPressed += (_,e)=>{
-            if(e.Button==SButton.Escape && !helper.Input.IsSuppressed(e.Button) && Journal.TryLeaveNotes())
+            if(!helper.Input.IsSuppressed(e.Button) &&
+                ((e.Button==SButton.Escape && Journal.TryLeaveNotes()) || Journal.TryHandleController(e.Button)))
                 helper.Input.Suppress(e.Button);
         };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_,_)=>{
@@ -128,7 +129,7 @@ public sealed class SkillsApi
         {
             if(n==null || string.IsNullOrWhiteSpace(n.Id) || n.Id.Contains('/') || !ids.Add(n.Id)
                 || string.IsNullOrWhiteSpace(n.Title) || string.IsNullOrWhiteSpace(n.Icon)
-                || n.IconCell<0 || (n.IconTexture!=null && string.IsNullOrWhiteSpace(n.IconTexture))
+                || n.IconCell<0
                 || n.Level<1 || n.Level>skill.Cap || string.IsNullOrWhiteSpace(n.Text)
                 || n.Frames is not {Length:>0} || n.Frames.Any(f=>f==null || string.IsNullOrWhiteSpace(f.Caption)
                 || f.Sprites==null || f.Sprites.Any(s=>s==null || s.X<0 || s.Y<0 || s.Size is <1 or >5 ||

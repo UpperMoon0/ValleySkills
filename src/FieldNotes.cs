@@ -37,7 +37,7 @@ internal sealed partial class Journal
         int rank = Rank(skill);
         var visible = mod.Notes[skill.Data.Id].Select(n => n.Page(skill.Data.Id, rank)).ToArray();
         pages = visible;
-        grab = innerGrab = null; entering = false; pending = null;
+        grab = innerGrab = null; entering = false; CancelChoice();
         int target = Array.FindIndex(visible, n => !n.Locked && n.Level == at);
         ChangeNote(target >= 0 ? target : Math.Max(0, Array.FindIndex(visible, n => !n.Locked)));
         hits.Clear();
@@ -52,9 +52,37 @@ internal sealed partial class Journal
     internal static bool TryLeaveNotes()
     {
         if (Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu() != null ||
-            menu.GetCurrentPage() is not Journal journal || journal.pages == null)
+            menu.GetCurrentPage() is not Journal journal)
             return false;
-        journal.BackToSkills();
+        if(journal.pages!=null) journal.BackToSkills();
+        else if(journal.focusedChoice!=null) journal.CancelChoice();
+        else if(journal.entering) journal.entering=false;
+        else return false;
+        return true;
+    }
+    internal static bool TryHandleController(StardewModdingAPI.SButton button)
+    {
+        if(Game1.options.gamepadMode==Options.GamepadModes.ForceOff ||
+            Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu()!=null ||
+            menu.GetCurrentPage() is not Journal journal) return false;
+        // GameMenu reports its controller controls as unimplemented. The vanilla dispatcher
+        // can synthesize a mouse click after A and map other buttons to menu/close keys.
+        // Handle our controls exactly once, before those fallback paths.
+        var mapped=button switch
+        {
+            StardewModdingAPI.SButton.ControllerA when journal.pages==null &&
+                (journal.entering || journal.focusedChoice!=null || journal.SelectableChoices().Length>0)=>Buttons.A,
+            StardewModdingAPI.SButton.ControllerX=>Buttons.X,
+            StardewModdingAPI.SButton.ControllerY=>Buttons.Y,
+            StardewModdingAPI.SButton.ControllerB when journal.pages!=null || journal.focusedChoice!=null || journal.entering=>Buttons.B,
+            StardewModdingAPI.SButton.DPadUp=>Buttons.DPadUp,
+            StardewModdingAPI.SButton.DPadDown=>Buttons.DPadDown,
+            StardewModdingAPI.SButton.DPadLeft=>Buttons.DPadLeft,
+            StardewModdingAPI.SButton.DPadRight=>Buttons.DPadRight,
+            _=>(Buttons?)null
+        };
+        if(mapped==null) return false;
+        journal.receiveGamePadButton(mapped.Value);
         return true;
     }
     private void Advance(int amount)
@@ -69,7 +97,8 @@ internal sealed partial class Journal
 
     private void Diagram(NoteFrame scene)
     {
-        if (scene.Scene is string scenePath)
+        bool missingScene=false;
+        if (scene.Scene is string scenePath && !string.IsNullOrWhiteSpace(scenePath))
         {
             try
             {
@@ -80,23 +109,25 @@ internal sealed partial class Journal
                 b.Draw(texture, new Rectangle(bounds.Center.X - w / 2, bounds.Center.Y - h / 2, w, h), Color.White);
                 return;
             }
-            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
-                if (scene.Sprites.Length == 0)
-                {
-                    Text("Scene unavailable", 135, 311, 480, White, 1, true);
-                    return;
-                }
+                missingScene=true;
             }
         }
         const int x = 231, y = 218, u = 36;
-        if (scene.Before != null && scene.After != null)
+        bool comparison=scene.Before!=null && scene.After!=null;
+        if (comparison)
         {
             const int left = 137, right = x + 8 * u + 6, gutter = x - left - 6;
             Text("Before", left, 273, gutter, Pale, .9f, true);
-            Text(scene.Before, left, 315, gutter, White, 1, true, true);
+            Text(scene.Before!, left, 315, gutter, White, 1, true, true);
             Text("After", right, 273, gutter, Pale, .9f, true);
-            Text(scene.After, right, 315, gutter, new Color(147, 244, 199), 1, true, true);
+            Text(scene.After!, right, 315, gutter, new Color(147, 244, 199), 1, true, true);
+        }
+        if(scene.Sprites.Length==0)
+        {
+            if(!comparison) Text(missingScene?"Scene unavailable":"No illustration",135,311,480,White,1,true);
+            return;
         }
         Point? prior = null;
         foreach (var sprite in scene.Sprites)
@@ -135,24 +166,27 @@ internal sealed partial class Journal
         var box = Rect(x + sprite.X * unit, y + sprite.Y * unit, sprite.Size * unit, sprite.Size * unit);
         float pulse = paused ? 0 : MathF.Sin(Phase * MathF.PI * 4);
         if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
+        void Fallback()
+        {
+            if (!string.IsNullOrWhiteSpace(sprite.Item))
+                DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
+            else
+                Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, sprite.Size*unit, White, 1, true);
+        }
         Texture2D texture;
         Rectangle src;
-        if (sprite.Texture is string path)
+        if (sprite.Texture is string path && !string.IsNullOrWhiteSpace(path))
         {
             try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
-            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
-                if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
-                else
-                    Text("?", sprite.X * unit + x, sprite.Y * unit + y + unit / 2, unit, White, 1, true);
+                Fallback();
                 return;
             }
             int size = sprite.Pixels;
             if (sprite.Cell >= texture.Width / size || size > texture.Height)
             {
-                if (!string.IsNullOrWhiteSpace(sprite.Item))
-                    DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
+                Fallback();
                 return;
             }
             src = new Rectangle(sprite.Cell * size, 0, size, size);
@@ -210,7 +244,7 @@ internal sealed partial class Journal
         var wrapped = Game1.parseText(note.Text, Game1.smallFont, 492);
         float height = Game1.smallFont.MeasureString(wrapped).Y;
         Text(wrapped, 129, 151, 492, Ink, Math.Min(1, 86 / Math.Max(height, 1)), true);
-        bool photo = frames[frame].Scene != null;
+        bool photo = !string.IsNullOrWhiteSpace(frames[frame].Scene);
         Box(129, photo ? 199 : 214, 492, photo ? 224 : 188, new Color(93, 58, 56), Brown);
         Diagram(frames[frame]);
         Text(frames[frame].Caption, 121, photo ? 442 : 425, 508, Green, 1, true);

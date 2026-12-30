@@ -70,6 +70,20 @@ public sealed class Checks : Mod
                 T Field<T>(string name)=>(T)page.GetType().GetField(name,BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(page)!;
                 void Click(int x,int y)=>page.receiveLeftClick(Field<int>("x0")+(int)(x),Field<int>("y0")+(int)(y));
                 void Require(bool ok){if(!ok)throw new Exception("step "+step);}
+                // Emulate the exact Game1 dispatch distinction: an intercepted button is
+                // suppressed before GameMenu receives it and before its fallback mouse click.
+                void Pad(SButton button, Buttons native)
+                {
+                    bool suppressed=(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                        .Invoke(null,new object[]{button})!;
+                    if(!suppressed)
+                    {
+                        gm.receiveGamePadButton(native);
+                        if(native==Buttons.A && !gm.areGamePadControlsImplemented())
+                            gm.receiveLeftClick(Game1.getMouseX(),Game1.getMouseY());
+                    }
+                    Require(suppressed);
+                }
                 void CheckBar(int expected)
                 {
                     int first=(Field<int>("y0")+146+33)*w+Field<int>("x0")+335;
@@ -100,11 +114,51 @@ public sealed class Checks : Mod
                             Require(Pixel(3)==(j<7?new Color(42,184,104):gold));
                             x+=j%5==4?52:34;
                         }
-                        Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);Click(95,88);break;
+                        Require(Field<int>("expanded")==-1 && !Field<Rectangle>("thumb").IsEmpty);
+                        Require(!(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,new object[]{SButton.ControllerA})!);
+                        Click(95,88);break;
                     case 1: CheckBar(261); Require(Field<int>("at")==12 && Field<int>("expanded")==1);Click(255,89);break;
                     case 2: CheckBar(167); Require(Field<int>("at")==13);Game1.player.gainExperience(3,2360);Click(255,165);break;
-                    case 3: Require(Field<int>("at")==15);Click(200,210);break;
-                    case 4: Click(200,210);break;
+                    case 3:
+                        Require(Field<int>("at")==15);
+                        var priorMode=Game1.options.gamepadMode;
+                        Game1.options.gamepadMode=Options.GamepadModes.ForceOff;
+                        Require(!(bool)page.GetType().GetMethod("TryHandleController",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,new object[]{SButton.ControllerA})! && Field<string?>("focusedChoice")==null);
+                        Game1.options.gamepadMode=priorMode;
+                        Click(80,163);gm.receiveKeyPress(Keys.D1);gm.receiveKeyPress(Keys.D5);
+                        Require(Field<bool>("entering"));
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Require(!Field<bool>("entering") && Field<string?>("focusedChoice")==null && Field<int>("at")==15);
+                        Click(80,163);gm.receiveKeyPress(Keys.D1);gm.receiveKeyPress(Keys.D4);
+                        Pad(SButton.ControllerB,Buttons.B);
+                        Require(!Field<bool>("entering") && Field<int>("at")==15);
+                        Click(80,163);
+                        Require((bool)page.GetType().GetMethod("TryLeaveNotes",BindingFlags.NonPublic|BindingFlags.Static)!
+                            .Invoke(null,null)! && !Field<bool>("entering"));
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Require(Field<string>("focusedChoice")=="Engineer");
+                        Pad(SButton.DPadRight,Buttons.DPadRight);
+                        Require(Field<string>("focusedChoice")!="Engineer");
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerX,Buttons.X);
+                        Require(Field<string?>("pending")==null && Field<string?>("focusedChoice")==null &&
+                            !Game1.player.modData.ContainsKey("NsTut.ValleySkills/Mining/15"));
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Field<string>("focusedChoice")=="Engineer");
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Field<string>("pending")=="Engineer");
+                        break;
+                    case 4:
+                        gm.receiveKeyPress(Keys.Enter);
+                        Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
+                        Game1.player.modData.Remove("NsTut.ValleySkills/Mining/15");
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Pad(SButton.ControllerA,Buttons.A);
+                        Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");
+                        break;
                     case 5: Require(Game1.player.modData["NsTut.ValleySkills/Mining/15"]=="Engineer");Click(85,90);break;
                     case 6:
                         var thumb=Field<Rectangle>("thumb");
@@ -222,6 +276,30 @@ public sealed class Checks : Mod
                             Id="Test",Name="Test",BaseXp=100,Growth=2,MaxLevel=0,XpPerLevel={{1,50},{3,75}}},"test");
                         Require(custom.Threshold(1)==50 && custom.Threshold(2)==250 &&
                             custom.Threshold(3)==325 && custom.Threshold(4)==1125);
+                        var powers=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Powers",Name="Powers",BaseXp=1,Growth=2,MaxLevel=0},"test");
+                        Require(powers.Threshold(54)==18_014_398_509_481_983L && powers.Level(18_014_398_509_481_983L)==54);
+                        Require(powers.Threshold(62)==4_611_686_018_427_387_903L && powers.Threshold(63)==long.MaxValue);
+                        var fractional=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Fractional",Name="Fractional",BaseXp=1,Growth=1.5,MaxLevel=0},"test");
+                        Require(fractional.Threshold(2)==2 && fractional.Threshold(3)==5);
+                        Require(fractional.Threshold(84)==1_237_929_055_314_007L &&
+                            fractional.Level(1_237_929_055_314_007L)==84 && fractional.Level(1_237_929_055_314_006L)==83);
+                        var fractional2=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Fractional",Name="Fractional",BaseXp=1,Growth=2.5,MaxLevel=0},"test");
+                        Require(fractional2.Threshold(40)==5_514_537_417_020_184L);
+                        var gentle=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0},"test");
+                        Require(gentle.Threshold(3)==300 && gentle.Level(299)==2 && gentle.Level(300)==3);
+                        var gentleLarge=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=1_000_000_000,Growth=1.000000000000001,MaxLevel=0},"test");
+                        Require(Math.Abs(gentleLarge.Threshold(1_000_000)-1_000_000_000_555_111L)<10);
+                        var gentleTwo=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=1_000_000_000,Growth=1.00000001,MaxLevel=0},"test");
+                        Require(gentleTwo.Threshold(2)==2_000_000_010L && gentleTwo.Level(2_000_000_009L)==1);
+                        var gentleOverride=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0,XpPerLevel={{2,50}}},"test");
+                        Require(gentleOverride.Threshold(3)==250 && gentleOverride.Progress(3,200).Fraction==.5);
                         var overrides=new ValleySkills.Definition{Id="Steep",Name="Steep",BaseXp=1,Growth=10,MaxLevel=0};
                         overrides.Rewards[5]=new ValleySkills.Reward{Name="Path",Choices={{"pack.route_1","Engineer"}}};
                         overrides.Rewards[10]=new ValleySkills.Reward{Name="Tools",RequiresChoice="pack.route_1"};
@@ -244,17 +322,67 @@ public sealed class Checks : Mod
                         }
                         // Exercise the full width of the diagram beside both captions.
                         var api=Field<Mod>("mod").GetApi()!;
+                        object? Call(string name,params object[] args)=>api.GetType().GetMethod(name)!.Invoke(api,args);
+                        Require((long)Call("GetExperience","Valley.Geology")! == 4640 &&
+                            (int)Call("GetLevel","Valley.Geology")! == 4);
+                        Require(!(bool)Call("AddExperience","Valley.Geology",0)! && !(bool)Call("AddExperience","Mining",100)!);
+                        var hiddenJson=System.Text.Json.JsonSerializer.Serialize(new[]{new {
+                            Id="hidden-test",Title="Hidden lesson",Icon="(O)390",Level=5,Hidden=true,Text="Hidden until rank 5",
+                            Frames=new[]{new {Caption="Find a stone",Sprites=new[]{new {Item="(O)390",X=0,Y=0}}}}
+                        }});
+                        Call("RegisterFieldNotes","Valley.Geology",hiddenJson);
+                        Require((bool)Call("DiscoverFieldNote","Valley.Geology","hidden-test")! &&
+                            !(bool)Call("DiscoverFieldNote","Valley.Geology","hidden-test")! &&
+                            !(bool)Call("DiscoverFieldNote","Valley.Geology","missing")!);
+                        const string geo="NsTut.ValleySkills/Valley.Geology", hidden="NsTut.ValleySkills/Notes/Valley.Geology/hidden-test",
+                            notice="NsTut.ValleySkills/PendingNotes/Valley.Geology/hidden-test";
+                        Require(Game1.player.modData[hidden]=="1" && Game1.player.modData[notice]=="1");
+                        Require((bool)Call("AddExperience","Valley.Geology",360)! &&
+                            (int)Call("GetLevel","Valley.Geology")! == 5 && Game1.player.modData[geo]=="5000");
+                        var other=new Farmer();
+                        {
+                            Require(!other.modData.ContainsKey(geo) && !other.modData.ContainsKey(hidden) &&
+                                !other.modData.ContainsKey(notice));
+                        }
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
-                            new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
-                                Frames=new[]{new {Caption="Compare", Before="Before 123", After="After 456",
-                                    Sprites=new[]{new {Item="(T)Pickaxe",X=0,Y=2,Motion="swing"},new {Item="(O)390",X=7,Y=2,Motion="pulse"}} }}
+                            new { Id="test", Title="Diagram", Icon="(O)390", IconTexture=" ", Level=1, Text="Edge cells",
+                                Frames=new object[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",
+                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing",Cell=0},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse",Cell=0},new {Item="",Texture="Maps/springobjects",X=3,Y=1,Motion="",Cell=int.MaxValue},new {Item="",Texture="Mods/ValleySkillsChecks/Missing",X=4,Y=1,Motion="",Cell=0}} },
+                                    new {Caption="Comparison only",Before="1",After="2",Sprites=Array.Empty<object>()},
+                                    new {Caption="Caption only",Scene=" ",Sprites=Array.Empty<object>()}}
                             }
                         });
                         api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});
+                        try
+                        {
+                            api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",
+                                "[{\"Id\":\"invalid\",\"Title\":\"Invalid\",\"Icon\":\"(O)390\",\"Level\":1,\"Text\":\"Empty\",\"Frames\":[{\"Caption\":\"\",\"Scene\":\" \",\"Sprites\":[]}]}]"});
+                            Require(false);
+                        }
+                        catch(TargetInvocationException ex) when(ex.InnerException is ArgumentException){}
                         gm.receiveKeyPress(Keys.N);
                         Require(Field<Array>("pages").Length==1 && gm.readyToClose());
                         break;
                     case 31:
+                        // Both missing textures and out-of-sheet cells render the same question mark.
+                        int xNote=Field<int>("x0")+231,yNote=Field<int>("y0")+218;
+                        Color[] CellPixels(int cx)=>Enumerable.Range(0,36).SelectMany(dy=>buffer.Skip((yNote+36+dy)*w+xNote+cx*36).Take(36)).ToArray();
+                        var invalidCell=CellPixels(3);var missingTexture=CellPixels(4);
+                        Require(invalidCell.SequenceEqual(missingTexture) && invalidCell.Distinct().Count()>1);
+                        gm.receiveKeyPress(Keys.Right);
+                        break;
+                    case 32:
+                        Require(Field<int>("frame")==1);
+                        int ox=Field<int>("x0"),oy=Field<int>("y0");
+                        int Variety(int x,int y,int width,int height)=>Enumerable.Range(0,height)
+                            .SelectMany(dy=>buffer.Skip((oy+y+dy)*w+ox+x).Take(width)).Distinct().Count();
+                        Require(Variety(137,250,80,80)>1 && Variety(525,250,80,80)>1);
+                        gm.receiveKeyPress(Keys.Right);
+                        break;
+                    case 33:
+                        Require(Field<int>("frame")==2);
+                        int tx=Field<int>("x0")+230,ty=Field<int>("y0")+295;
+                        Require(Enumerable.Range(0,32).SelectMany(dy=>buffer.Skip((ty+dy)*w+tx).Take(290)).Distinct().Count()>1);
                         bool LeaveNotes() => (bool)page.GetType().GetMethod("TryLeaveNotes",
                             BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,null)!;
                         // Simulate SMAPI suppressing Escape before GameMenu can close itself.
