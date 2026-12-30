@@ -346,15 +346,17 @@ public sealed class Checks : Mod
                         }
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
                             new { Id="test", Title="Diagram", Icon="(O)390", IconTexture=" ", Level=1, Text="Edge cells",
-                                Frames=new[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",
-                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing",Cell=0},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse",Cell=0},new {Item="",Texture="Maps/springobjects",X=3,Y=1,Motion="",Cell=int.MaxValue},new {Item="",Texture="Mods/ValleySkillsChecks/Missing",X=4,Y=1,Motion="",Cell=0}} }}
+                                Frames=new object[]{new {Caption="Compare", Scene=" ", Before="Before 123", After="After 456",
+                                    Sprites=new[]{new {Item="(T)Pickaxe",Texture=" ",X=0,Y=2,Motion="swing",Cell=0},new {Item="(O)390",Texture="Mods/ValleySkillsChecks/Missing",X=7,Y=2,Motion="pulse",Cell=0},new {Item="",Texture="Maps/springobjects",X=3,Y=1,Motion="",Cell=int.MaxValue},new {Item="",Texture="Mods/ValleySkillsChecks/Missing",X=4,Y=1,Motion="",Cell=0}} },
+                                    new {Caption="Comparison only",Before="1",After="2",Sprites=Array.Empty<object>()},
+                                    new {Caption="Caption only",Scene=" ",Sprites=Array.Empty<object>()}}
                             }
                         });
                         api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});
                         try
                         {
                             api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",
-                                "[{\"Id\":\"invalid\",\"Title\":\"Invalid\",\"Icon\":\"(O)390\",\"Level\":1,\"Text\":\"Empty\",\"Frames\":[{\"Caption\":\"Empty\",\"Scene\":\" \",\"Sprites\":[]}]}]"});
+                                "[{\"Id\":\"invalid\",\"Title\":\"Invalid\",\"Icon\":\"(O)390\",\"Level\":1,\"Text\":\"Empty\",\"Frames\":[{\"Caption\":\"\",\"Scene\":\" \",\"Sprites\":[]}]}]"});
                             Require(false);
                         }
                         catch(TargetInvocationException ex) when(ex.InnerException is ArgumentException){}
@@ -367,6 +369,20 @@ public sealed class Checks : Mod
                         Color[] CellPixels(int cx)=>Enumerable.Range(0,36).SelectMany(dy=>buffer.Skip((yNote+36+dy)*w+xNote+cx*36).Take(36)).ToArray();
                         var invalidCell=CellPixels(3);var missingTexture=CellPixels(4);
                         Require(invalidCell.SequenceEqual(missingTexture) && invalidCell.Distinct().Count()>1);
+                        gm.receiveKeyPress(Keys.Right);
+                        break;
+                    case 32:
+                        Require(Field<int>("frame")==1);
+                        int ox=Field<int>("x0"),oy=Field<int>("y0");
+                        int Variety(int x,int y,int width,int height)=>Enumerable.Range(0,height)
+                            .SelectMany(dy=>buffer.Skip((oy+y+dy)*w+ox+x).Take(width)).Distinct().Count();
+                        Require(Variety(137,250,80,80)>1 && Variety(525,250,80,80)>1);
+                        gm.receiveKeyPress(Keys.Right);
+                        break;
+                    case 33:
+                        Require(Field<int>("frame")==2);
+                        int tx=Field<int>("x0")+230,ty=Field<int>("y0")+295;
+                        Require(Enumerable.Range(0,32).SelectMany(dy=>buffer.Skip((ty+dy)*w+tx).Take(290)).Distinct().Count()>1);
                         bool LeaveNotes() => (bool)page.GetType().GetMethod("TryLeaveNotes",
                             BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,null)!;
                         // Simulate SMAPI suppressing Escape before GameMenu can close itself.

@@ -72,7 +72,7 @@ Use `IconTexture` and `IconCell` to display a custom note icon from a horizontal
 
 For a screenshot, set `Scene` to the game content asset name returned by `Helper.ModContent.GetInternalAssetName(path).BaseName` and supply `Sprites: []`. The journal fits the image into 480 × 216 without stretching. Optional sprites provide a fallback.
 
-Sprites draw in order on an 8 by 5 grid starting at zero. A sprite uses a qualified Item ID or a game content Texture name with a horizontal Cell index and Pixels per square cell (default 16). Size is the displayed width in grid cells. Optional Motion values include bob, swing, pulse and wire. Wire connects points in draw order. A frame can include Before and After labels. Fault Lines provides a working example in UpperFaults.Notes.cs.
+Sprites draw in order on an 8 by 5 grid starting at zero. A sprite uses a qualified Item ID or a game content Texture name with a horizontal Cell index and Pixels per square cell (default 16). Size is the displayed width in grid cells. Optional Motion values include bob, swing, pulse and wire. Wire connects points in draw order. A frame can include Before and After labels, including comparison-only frames with an empty sprite array. Caption-only frames may omit optional artwork. Fault Lines provides a working example in UpperFaults.Notes.cs.
 
 ## Developer checks
 

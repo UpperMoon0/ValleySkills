@@ -97,6 +97,7 @@ internal sealed partial class Journal
 
     private void Diagram(NoteFrame scene)
     {
+        bool missingScene=false;
         if (scene.Scene is string scenePath && !string.IsNullOrWhiteSpace(scenePath))
         {
             try
@@ -110,21 +111,23 @@ internal sealed partial class Journal
             }
             catch (Exception ex) when (ex is Microsoft.Xna.Framework.Content.ContentLoadException or ArgumentException)
             {
-                if (scene.Sprites.Length == 0)
-                {
-                    Text("Scene unavailable", 135, 311, 480, White, 1, true);
-                    return;
-                }
+                missingScene=true;
             }
         }
         const int x = 231, y = 218, u = 36;
-        if (scene.Before != null && scene.After != null)
+        bool comparison=scene.Before!=null && scene.After!=null;
+        if (comparison)
         {
             const int left = 137, right = x + 8 * u + 6, gutter = x - left - 6;
             Text("Before", left, 273, gutter, Pale, .9f, true);
-            Text(scene.Before, left, 315, gutter, White, 1, true, true);
+            Text(scene.Before!, left, 315, gutter, White, 1, true, true);
             Text("After", right, 273, gutter, Pale, .9f, true);
-            Text(scene.After, right, 315, gutter, new Color(147, 244, 199), 1, true, true);
+            Text(scene.After!, right, 315, gutter, new Color(147, 244, 199), 1, true, true);
+        }
+        if(scene.Sprites.Length==0)
+        {
+            if(!comparison) Text(missingScene?"Scene unavailable":"No illustration",135,311,480,White,1,true);
+            return;
         }
         Point? prior = null;
         foreach (var sprite in scene.Sprites)

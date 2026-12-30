@@ -132,7 +132,7 @@ public sealed class SkillsApi
                 || n.IconCell<0
                 || n.Level<1 || n.Level>skill.Cap || string.IsNullOrWhiteSpace(n.Text)
                 || n.Frames is not {Length:>0} || n.Frames.Any(f=>f==null || string.IsNullOrWhiteSpace(f.Caption)
-                || f.Sprites==null || (string.IsNullOrWhiteSpace(f.Scene) && f.Sprites.Length==0) || f.Sprites.Any(s=>s==null || s.X<0 || s.Y<0 || s.Size is <1 or >5 ||
+                || f.Sprites==null || f.Sprites.Any(s=>s==null || s.X<0 || s.Y<0 || s.Size is <1 or >5 ||
                     s.X>8-s.Size || s.Y>5-s.Size || s.Pixels<1 || s.Cell<0 ||
                     (string.IsNullOrWhiteSpace(s.Texture) && string.IsNullOrWhiteSpace(s.Item)))))
                 throw new ArgumentException("Invalid field note for "+id);
