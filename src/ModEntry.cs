@@ -122,6 +122,7 @@ public sealed class SkillsApi
     {
         var skill=Find(id);
         var notes=System.Text.Json.JsonSerializer.Deserialize<FieldNote[]>(json) ?? throw new ArgumentException("Missing notes");
+        if(notes.Length==0) return;
         var ids=new HashSet<string>();
         foreach(var n in notes)
         {

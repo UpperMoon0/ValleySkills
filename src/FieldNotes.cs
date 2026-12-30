@@ -135,9 +135,10 @@ internal sealed partial class Journal
         var box = Rect(x + sprite.X * unit, y + sprite.Y * unit, sprite.Size * unit, sprite.Size * unit);
         float pulse = paused ? 0 : MathF.Sin(Phase * MathF.PI * 4);
         if (sprite.Motion == "bob") box.Y += (int)(pulse * 4);
+        Texture2D texture;
+        Rectangle src;
         if (sprite.Texture is string path)
         {
-            Texture2D texture;
             try { texture = mod.Helper.GameContent.Load<Texture2D>(path); }
             catch (Microsoft.Xna.Framework.Content.ContentLoadException)
             {
@@ -154,25 +155,21 @@ internal sealed partial class Journal
                     DrawNoteSprite(sprite with { Texture = null }, x, y, unit, silhouette);
                 return;
             }
-            else
-            {
-                var src = new Rectangle(sprite.Cell * size, 0, size, size);
-                if (sprite.Motion == "swing")
-                {
-                    float angle = pulse * .58f;
-                    // A rotated square stays inside its cells at every angle.
-                    int extent = (int)(box.Width / MathF.Sqrt(2));
-                    box = new Rectangle(box.Center.X, box.Center.Y, extent, extent);
-                    b.Draw(texture, box, src, Color.White, angle, new Vector2(size / 2f), SpriteEffects.None, 0);
-                }
-                else b.Draw(texture, box, src, sprite.Motion == "pulse" ? Color.White * (.82f + pulse * .18f) : tint);
-            }
+            src = new Rectangle(sprite.Cell * size, 0, size, size);
         }
         else
         {
             var item = ItemRegistry.GetDataOrErrorItem(sprite.Item);
-            b.Draw(item.GetTexture(), box, item.GetSourceRect(), tint);
+            texture = item.GetTexture();
+            src = item.GetSourceRect();
         }
+        if (sprite.Motion == "swing")
+        {
+            int extent = (int)(box.Width / MathF.Sqrt(2));
+            box = new Rectangle(box.Center.X, box.Center.Y, extent, extent);
+            b.Draw(texture, box, src, tint, pulse * .58f, new Vector2(src.Width / 2f, src.Height / 2f), SpriteEffects.None, 0);
+        }
+        else b.Draw(texture, box, src, sprite.Motion == "pulse" ? tint * (.82f + pulse * .18f) : tint);
     }
     private void DrawNotes()
     {

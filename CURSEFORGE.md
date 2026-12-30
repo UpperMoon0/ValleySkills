@@ -6,7 +6,7 @@ See what you earned at each level without waiting for the next morning. Valley S
 
 Install [SMAPI](https://smapi.io/), then unzip Valley Skills into the game's Mods folder. Add a compatible mod such as [Fault Lines](https://www.curseforge.com/stardewvalley/mods/fault-lines) and launch the game through SMAPI.
 
-**The original Skills page stays in place until a mod registers a skill.** Valley Skills provides the framework. Your installed mods decide which skills, levels and rewards to add.
+**The original Skills page stays in place until a mod registers a skill or supplies Field Notes for an existing skill.** Valley Skills provides the framework. Your installed mods decide which skills, levels and rewards to add.
 
 ## Read your progress
 

@@ -247,7 +247,7 @@ public sealed class Checks : Mod
                         var noteJson=System.Text.Json.JsonSerializer.Serialize(new[]{
                             new { Id="test", Title="Diagram", Icon="(O)390", Level=1, Text="Edge cells",
                                 Frames=new[]{new {Caption="Compare", Before="Before 123", After="After 456",
-                                    Sprites=new[]{new {Item="(O)390",X=0,Y=2},new {Item="(O)390",X=7,Y=2}} }}
+                                    Sprites=new[]{new {Item="(T)Pickaxe",X=0,Y=2,Motion="swing"},new {Item="(O)390",X=7,Y=2,Motion="pulse"}} }}
                             }
                         });
                         api.GetType().GetMethod("RegisterFieldNotes")!.Invoke(api,new object[]{"Mining",noteJson});

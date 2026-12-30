@@ -1,6 +1,6 @@
 # Valley Skills
 
-Valley Skills replaces the entire inventory Skills page inside the existing game menu in Stardew Valley 1.6.15 with SMAPI 4.5.2. The framework stays out of the way until a provider registers a skill. It only replaces the unmodified SkillsPage type. There is no separate launch screen.
+Valley Skills replaces the entire inventory Skills page inside the existing game menu in Stardew Valley 1.6.15 with SMAPI 4.5.2. The framework stays out of the way until a provider registers a skill or supplies Field Notes for an existing skill. It only replaces the unmodified SkillsPage type. There is no separate launch screen.
 
 ## Inventory controls
 
