@@ -68,7 +68,8 @@ internal sealed partial class Journal
         // Handle our controls exactly once, before those fallback paths.
         var mapped=button switch
         {
-            StardewModdingAPI.SButton.ControllerA=>Buttons.A,
+            StardewModdingAPI.SButton.ControllerA when journal.pages==null &&
+                (journal.expanded<0 || journal.focusedChoice!=null || journal.SelectableChoices().Length>0)=>Buttons.A,
             StardewModdingAPI.SButton.ControllerX=>Buttons.X,
             StardewModdingAPI.SButton.ControllerY=>Buttons.Y,
             StardewModdingAPI.SButton.ControllerB when journal.pages!=null || journal.focusedChoice!=null=>Buttons.B,

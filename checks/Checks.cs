@@ -264,6 +264,9 @@ public sealed class Checks : Mod
                         var gentleLarge=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Gentle",Name="Gentle",BaseXp=1_000_000_000,Growth=1.000000000000001,MaxLevel=0},"test");
                         Require(Math.Abs(gentleLarge.Threshold(1_000_000)-1_000_000_000_555_111L)<10);
+                        var gentleTwo=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Gentle",Name="Gentle",BaseXp=1_000_000_000,Growth=1.00000001,MaxLevel=0},"test");
+                        Require(gentleTwo.Threshold(2)==2_000_000_010L && gentleTwo.Level(2_000_000_009L)==1);
                         var gentleOverride=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0,XpPerLevel={{2,50}}},"test");
                         Require(gentleOverride.Threshold(3)==250 && gentleOverride.Progress(3,200).Fraction==.5);
