@@ -80,7 +80,26 @@ internal sealed class Skill
 
     private static long Add(long xp,long cost) => cost>=long.MaxValue-xp ? long.MaxValue : xp+cost;
 
-    // Sum (after, through] in constant time. Retain the original cumulative
+    private static long Multiply(long a,long b) => a==0 || b==0 ? 0 : a>long.MaxValue/b ? long.MaxValue : a*b;
+    private static (long Power,long Sum) IntegerSeries(long growth,int count)
+    {
+        long power=1,sum=0,blockPower=growth,blockSum=1;
+        while(count>0)
+        {
+            if((count&1)!=0)
+            {
+                sum=Add(sum,Multiply(power,blockSum));
+                power=Multiply(power,blockPower);
+            }
+            count>>=1;
+            if(count==0) break;
+            blockSum=Multiply(blockSum,Add(1,blockPower));
+            blockPower=Multiply(blockPower,blockPower);
+        }
+        return (power,sum);
+    }
+
+    // Sum (after, through] in logarithmic time. Retain the original cumulative
     // rounding for fractional curves and avoid subtracting saturated totals.
     private long DefaultCost(int after,int through)
     {
@@ -89,6 +108,12 @@ internal sealed class Skill
         if(Data.Growth==1) return (long)count*Data.BaseXp;
         int skip=after-Start;
         double growth=Data.Growth;
+        // Integral curves are exact and saturate without passing through double precision.
+        if(growth==Math.Truncate(growth))
+        {
+            long g=growth>=long.MaxValue ? long.MaxValue : (long)growth;
+            return Multiply(Multiply(IntegerSeries(g,skip).Power,IntegerSeries(g,count).Sum),Data.BaseXp);
+        }
         // Build the geometric series without subtracting nearly equal numbers.
         // Squaring a block (power, sum) gives (power², sum*(1+power)).
         // This keeps the calculation bounded even for int.MaxValue levels.

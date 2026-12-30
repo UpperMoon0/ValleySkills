@@ -141,7 +141,7 @@ internal sealed partial class Journal
 
     private string[] SelectableChoices()
     {
-        if(expanded<0) return Array.Empty<string>();
+        if(expanded<0 || entering) return Array.Empty<string>();
         var s=rows[expanded];
         if(at>Rank(s) || mod.Pick(s,at)!=null) return Array.Empty<string>();
         var reward=AvailableReward(s,at);

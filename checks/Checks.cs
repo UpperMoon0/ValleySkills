@@ -261,6 +261,10 @@ public sealed class Checks : Mod
                             Id="Test",Name="Test",BaseXp=100,Growth=2,MaxLevel=0,XpPerLevel={{1,50},{3,75}}},"test");
                         Require(custom.Threshold(1)==50 && custom.Threshold(2)==250 &&
                             custom.Threshold(3)==325 && custom.Threshold(4)==1125);
+                        var powers=new ValleySkills.Skill(new ValleySkills.Definition{
+                            Id="Powers",Name="Powers",BaseXp=1,Growth=2,MaxLevel=0},"test");
+                        Require(powers.Threshold(54)==18_014_398_509_481_983L && powers.Level(18_014_398_509_481_983L)==54);
+                        Require(powers.Threshold(62)==4_611_686_018_427_387_903L && powers.Threshold(63)==long.MaxValue);
                         var gentle=new ValleySkills.Skill(new ValleySkills.Definition{
                             Id="Gentle",Name="Gentle",BaseXp=100,Growth=1.000000000000001,MaxLevel=0},"test");
                         Require(gentle.Threshold(3)==300 && gentle.Level(299)==2 && gentle.Level(300)==3);

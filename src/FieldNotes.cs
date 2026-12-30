@@ -56,12 +56,14 @@ internal sealed partial class Journal
             return false;
         if(journal.pages!=null) journal.BackToSkills();
         else if(journal.focusedChoice!=null) journal.CancelChoice();
+        else if(journal.entering) journal.entering=false;
         else return false;
         return true;
     }
     internal static bool TryHandleController(StardewModdingAPI.SButton button)
     {
-        if(Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu()!=null ||
+        if(Game1.options.gamepadMode==Options.GamepadModes.ForceOff ||
+            Game1.activeClickableMenu is not GameMenu menu || menu.GetChildMenu()!=null ||
             menu.GetCurrentPage() is not Journal journal) return false;
         // GameMenu reports its controller controls as unimplemented. The vanilla dispatcher
         // can synthesize a mouse click after A and map other buttons to menu/close keys.
@@ -69,10 +71,10 @@ internal sealed partial class Journal
         var mapped=button switch
         {
             StardewModdingAPI.SButton.ControllerA when journal.pages==null &&
-                (journal.focusedChoice!=null || journal.SelectableChoices().Length>0)=>Buttons.A,
+                (journal.entering || journal.focusedChoice!=null || journal.SelectableChoices().Length>0)=>Buttons.A,
             StardewModdingAPI.SButton.ControllerX=>Buttons.X,
             StardewModdingAPI.SButton.ControllerY=>Buttons.Y,
-            StardewModdingAPI.SButton.ControllerB when journal.pages!=null || journal.focusedChoice!=null=>Buttons.B,
+            StardewModdingAPI.SButton.ControllerB when journal.pages!=null || journal.focusedChoice!=null || journal.entering=>Buttons.B,
             StardewModdingAPI.SButton.DPadUp=>Buttons.DPadUp,
             StardewModdingAPI.SButton.DPadDown=>Buttons.DPadDown,
             StardewModdingAPI.SButton.DPadLeft=>Buttons.DPadLeft,

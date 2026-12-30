@@ -378,6 +378,12 @@ internal sealed partial class Journal : IClickableMenu
                 _=>Keys.None});
             return;
         }
+        if(entering)
+        {
+            if(button==Buttons.A) Submit();
+            else if(button is Buttons.X or Buttons.B or Buttons.Y) entering=false;
+            return;
+        }
         if(focusedChoice!=null)
         {
             if(button is Buttons.DPadLeft or Buttons.DPadUp) MoveChoice(-1);
